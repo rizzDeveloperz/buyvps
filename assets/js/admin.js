@@ -1,571 +1,1072 @@
 /* RIZZ CELL — admin console
-   Kredensial tidak pernah ditulis di sini. Login dan semua mutasi ditangani
-   Apps Script; token disimpan di sessionStorage (bukan localStorage). */
+   Data: Apps Script (list/update actions). Token stays in sessionStorage;
+   credentials are verified server-side against the Setelan sheet. */
 
 (function () {
   "use strict";
 
   var CONFIG = window.RIZZ_CELL_CONFIG || {};
-  var TOKEN_KEY = "rizzcell_admin_token";
+  var TOKEN_KEY = "rizz_admin_token";
+  var DEFAULT_TELEGRAM = "https://t.me/seiiz_1";
 
-  var DEFAULT_SETTINGS = {
-    site_name: "RIZZ CELL",
-    site_tagline: "Premium VPS, harga manusiawi.",
-    telegram_url: "https://t.me/seiiz_1",
-    telegram_label: "Chat Telegram",
-    hero_headline: "Server Anda, siap dalam hitungan menit.",
-    hero_subheadline: "VPS di Montréal dengan SSD enterprise, jalur 10 Gbps, dan DDoS protection — tanpa ribet, tanpa negosiasi panjang.",
-    footer_note: "Infrastruktur profesional untuk produksi, pengembangan, dan proyek personal.",
-    faq_json: JSON.stringify([
-      { q: "Apakah VPS aktif setelah pembayaran?", a: "Setelah pembayaran dan konfirmasi selesai, tim akan mengirim detail akses ke Telegram." },
-      { q: "Metode pembayaran apa yang diterima?", a: "Transfer bank, e-wallet, dan kripto. Detail pembayaran dikirim setelah konsultasi." },
-      { q: "Apakah bisa pilih datacenter lain?", a: "Paket standar menggunakan datacenter Montréal, Canada. Permintaan lain dikonsultasikan dulu." }
-    ], null, 2)
-  };
+  var TABS = [
+    { id: "paket", label: "Paket" },
+    { id: "kategori", label: "Kategori" },
+    { id: "halaman", label: "Halaman" },
+    { id: "faq", label: "FAQ" },
+    { id: "usecase", label: "Pengguna" },
+    { id: "pesan", label: "Pesan" },
+    { id: "setelan", label: "Setelan" }
+  ];
 
-  var FIELDS = [
-    { key: "site_name", label: "Nama situs" },
-    { key: "site_tagline", label: "Tagline" },
-    { key: "telegram_url", label: "URL Telegram", type: "url" },
-    { key: "telegram_label", label: "Label Telegram" },
-    { key: "hero_headline", label: "Headline hero" },
-    { key: "hero_subheadline", label: "Subheadline hero", type: "textarea", rows: 3 },
-    { key: "footer_note", label: "Catatan footer", type: "textarea", rows: 2 },
-    { key: "faq_json", label: "FAQ (JSON)", type: "textarea", rows: 12 }
+  var SETTING_GROUPS = [
+    {
+      title: "Umum",
+      fields: [
+        { key: "site_name", label: "Nama situs" },
+        { key: "site_tagline", label: "Tagline" },
+        { key: "telegram_url", label: "URL Telegram" },
+        { key: "telegram_label", label: "Label Telegram" },
+        { key: "footer_tagline", label: "Tagline footer" },
+        { key: "footer_note", label: "Catatan footer", type: "textarea" },
+        { key: "hero_note", label: "Catatan hero" },
+        { key: "cta_headline", label: "Judul CTA" },
+        { key: "cta_text", label: "Teks CTA" },
+        { key: "cta_label", label: "Tombol CTA" }
+      ]
+    },
+    {
+      title: "Hero & seksi",
+      fields: [
+        { key: "hero_headline", label: "Judul hero" },
+        { key: "hero_subheadline", label: "Subjudul hero", type: "textarea" },
+        { key: "plans_intro", label: "Pengantar paket", type: "textarea" },
+        { key: "specs_intro", label: "Pengantar spesifikasi", type: "textarea" },
+        { key: "faq_intro", label: "Pengantar FAQ", type: "textarea" },
+        { key: "usecase_intro", label: "Pengantar cocok untuk", type: "textarea" },
+        { key: "datacenter_intro", label: "Pengantar datacenter", type: "textarea" },
+        { key: "about_intro", label: "Pengantar tentang", type: "textarea" },
+        { key: "contact_intro", label: "Pengantar kontak", type: "textarea" },
+        { key: "contact_response", label: "Respons kontak", type: "textarea" },
+        { key: "contact_hours", label: "Jam layanan", type: "textarea" },
+        { key: "contact_note", label: "Catatan kontak", type: "textarea" }
+      ]
+    },
+    {
+      title: "Spesifikasi & SEO",
+      fields: [
+        { key: "spec_processor", label: "Prosesor" },
+        { key: "spec_ram", label: "RAM" },
+        { key: "spec_storage", label: "Storage" },
+        { key: "spec_network", label: "Jaringan" },
+        { key: "spec_ipv4", label: "IPv4" },
+        { key: "spec_ddos", label: "Proteksi DDoS" },
+        { key: "spec_support", label: "Dukungan" },
+        { key: "seo_title", label: "SEO title" },
+        { key: "seo_description", label: "SEO description", type: "textarea" },
+        { key: "seo_og_image", label: "OG image path" },
+        { key: "seo_site_url", label: "Domain situs" }
+      ]
+    },
+    {
+      title: "Data terstruktur (JSON)",
+      hint: "Simpan JSON array yang valid. Sisanya akan ditolak bila gagal parse.",
+      fields: [
+        { key: "about_values_json", label: "Nilai / about_values_json", type: "textarea json-field" },
+        { key: "about_process_json", label: "Proses / about_process_json", type: "textarea json-field" },
+        { key: "datacenter_specs_json", label: "Spesifikasi datacenter / datacenter_specs_json", type: "textarea json-field" },
+        { key: "datacenter_points_json", label: "Poin datacenter / datacenter_points_json", type: "textarea json-field" }
+      ]
+    }
   ];
 
   var state = {
-    token: "",
+    token: sessionStorage.getItem(TOKEN_KEY),
+    tab: "paket",
     packages: [],
-    settings: Object.assign({}, DEFAULT_SETTINGS)
+    categories: [],
+    pages: [],
+    faq: [],
+    usecases: [],
+    messages: [],
+    settings: {},
+    editingPackageId: null,
+    editingCategoryId: null,
+    editingPageSlug: null,
+    editingFaqId: null,
+    editingUseCaseId: null,
+    loaded: false
   };
-
-  var toastTimer = null;
 
   function byId(id) {
     return document.getElementById(id);
   }
 
-  function toast(message) {
-    var node = byId("toast");
-    if (!node) {
-      return;
-    }
-    node.textContent = message;
-    node.hidden = false;
-    window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      node.hidden = true;
-    }, 3400);
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
   }
 
-  function api(action, payload) {
-    var body = Object.assign({ action: action }, payload || {});
-    var url = (CONFIG.APPS_SCRIPT_URL || "").trim();
+  function button(label, className, handler) {
+    var node = el("button", className, label);
+    node.type = "button";
+    node.addEventListener("click", handler);
+    return node;
+  }
 
+  function asArray(value) {
+    return Array.isArray(value) ? value : [];
+  }
+
+  function formatRp(value) {
+    var digits = String(value == null ? "" : value).replace(/[^0-9]/g, "");
+    if (!digits) return String(value == null ? "" : value);
+    var number = Number(digits);
+    if (!Number.isFinite(number)) return String(value);
+    return "Rp " + number.toLocaleString("id-ID");
+  }
+
+  function toast(message) {
+    var node = byId("toast");
+    if (!node) return;
+    node.textContent = message;
+    node.hidden = false;
+    window.clearTimeout(node._timer);
+    node._timer = window.setTimeout(function () { node.hidden = true; }, 3400);
+  }
+
+  function postRaw(payload) {
+    var url = String(CONFIG.APPS_SCRIPT_URL || "").trim();
     if (!url) {
-      return Promise.reject(new Error("APPS_SCRIPT_URL kosong di config.js — isi URL Web App Apps Script."));
+      return Promise.reject(new Error("APPS_SCRIPT_URL kosong di config.js."));
     }
-
     return fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(body),
-      cache: "no-store"
+      body: JSON.stringify(payload)
     }).then(function (response) {
-      return response.text().then(function (text) {
-        var json;
-        try {
-          json = JSON.parse(text);
-        } catch (error) {
-          throw new Error("Respons bukan JSON (HTTP " + response.status + ")");
-        }
+      return response.json().catch(function () { return {}; }).then(function (json) {
         if (!json || json.ok !== true) {
-          throw new Error((json && json.error) || "Permintaan gagal");
+          throw new Error((json && json.error) || "Respons tidak valid.");
         }
         return json.data;
       });
     });
   }
 
-  function getSite() {
-    var url = (CONFIG.APPS_SCRIPT_URL || "").trim();
-    if (!url) {
-      return Promise.reject(new Error("APPS_SCRIPT_URL kosong di config.js — isi URL Web App Apps Script."));
-    }
-
-    return fetch(url + "?action=site", {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store"
-    }).then(function (response) {
-      if (!response.ok) {
-        throw new Error("HTTP " + response.status);
-      }
-      return response.json();
-    }).then(function (json) {
-      if (!json || json.ok !== true) {
-        throw new Error((json && json.error) || "Respons tidak valid");
-      }
-      return json.data || {};
-    });
+  function api(action, payload) {
+    var body = Object.assign({ action: action, token: state.token }, payload || {});
+    return postRaw(body);
   }
 
-  function showLogin(message) {
-    byId("login-view").hidden = false;
+  function login(username, password) {
+    return postRaw({ action: "login", username: username, password: password });
+  }
+
+  function showLogin() {
+    state.token = null;
+    state.loaded = false;
+    sessionStorage.removeItem(TOKEN_KEY);
     byId("admin-view").hidden = true;
+    byId("login-view").hidden = false;
     byId("admin-status").textContent = "Belum masuk";
-    byId("session-state").textContent = "Belum ada";
     window.scrollTo({ top: 0, behavior: "instant" });
-
-    var error = byId("login-error");
-    if (message) {
-      error.textContent = message;
-      error.hidden = false;
-    } else {
-      error.hidden = true;
-      error.textContent = "";
-    }
-
     window.setTimeout(function () {
-      var username = byId("username");
-      if (username && document.activeElement !== username) {
-        username.focus({ preventScroll: true });
-      }
+      byId("username").focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: "instant" });
-    }, 0);
+    }, 40);
   }
 
   function showPanel() {
     byId("login-view").hidden = true;
     byId("admin-view").hidden = false;
     byId("admin-status").textContent = "Session aktif";
-    byId("session-state").textContent = "Terhubung";
     window.scrollTo({ top: 0, behavior: "instant" });
+    renderTabs();
+    loadAll();
   }
 
   function logout() {
-    sessionStorage.removeItem(TOKEN_KEY);
-    state.token = "";
-    state.packages = [];
-    state.settings = Object.assign({}, DEFAULT_SETTINGS);
-    byId("login-form").reset();
     showLogin();
+    toast("Sesi berakhir.");
   }
 
-  function setLoginLoading(loading) {
-    var button = byId("login-submit");
-    button.disabled = loading;
-    button.textContent = loading ? "Memeriksa…" : "Masuk";
-  }
-
-  function showLoginError(message) {
+  function doLogin(event) {
+    event.preventDefault();
+    var username = byId("username").value.trim();
+    var password = byId("password").value;
     var error = byId("login-error");
-    error.textContent = message;
-    error.hidden = false;
-  }
+    var submit = byId("login-submit");
 
-  function renderPackages() {
-    var wrap = byId("paket-list");
-    wrap.replaceChildren();
-
-    if (!state.packages.length) {
-      var empty = document.createElement("p");
-      empty.className = "panel-hint";
-      empty.textContent = "Belum ada data paket. Perbarui atau cek koneksi sheet.";
-      wrap.appendChild(empty);
+    if (!username || !password) {
+      error.textContent = "Isi username dan password.";
+      error.hidden = false;
       return;
     }
 
-    var list = state.packages.slice().sort(function (a, b) {
-      return Number(a.urutan || 0) - Number(b.urutan || 0);
-    });
+    error.hidden = true;
+    submit.disabled = true;
+    submit.textContent = "Memasukkan…";
 
-    list.forEach(function (item, index) {
-      wrap.appendChild(buildPackageForm(item, index));
+    login(username, password).then(function (data) {
+      if (!data || !data.token) throw new Error("Respons login tidak berisi token.");
+      state.token = data.token;
+      sessionStorage.setItem(TOKEN_KEY, data.token);
+      byId("password").value = "";
+      byId("login-form").reset();
+      showPanel();
+    }).catch(function (err) {
+      error.textContent = err && err.message ? err.message : "Login gagal.";
+      error.hidden = false;
+    }).finally(function () {
+      submit.disabled = false;
+      submit.textContent = "Masuk";
     });
   }
 
-  function buildPackageForm(item, index) {
-    var form = document.createElement("form");
-    form.className = "admin-paket";
-    form.setAttribute("data-reveal", "");
-    form.style.setProperty("--reveal-delay", (index * 60) + "ms");
+  function loadAll() {
+    var requests = [
+      api("list-paket").then(function (data) { state.packages = asArray(data && data.paket); }),
+      api("list-kategori").then(function (data) { state.categories = asArray(data && data.kategori); }),
+      api("list-halaman").then(function (data) { state.pages = asArray(data && data.halaman); }),
+      api("list-faq").then(function (data) { state.faq = asArray(data && data.faq); }),
+      api("list-usecase").then(function (data) { state.usecases = asArray(data && data.usecase); }),
+      api("list-pesan").then(function (data) { state.messages = asArray(data && data.pesan); }),
+      api("list-setelan").then(function (data) { state.settings = (data && data.setelan) || {}; })
+    ];
 
-    var head = document.createElement("div");
-    head.className = "ap-head";
+    Promise.all(requests).then(function () {
+      state.loaded = true;
+      if (!state.editingPackageId && state.packages.length) state.editingPackageId = state.packages[0].id;
+      if (!state.editingCategoryId && state.categories.length) state.editingCategoryId = state.categories[0].id;
+      if (!state.editingPageSlug && state.pages.length) state.editingPageSlug = state.pages[0].slug;
+      if (!state.editingFaqId && state.faq.length) state.editingFaqId = state.faq[0].id;
+      if (!state.editingUseCaseId && state.usecases.length) state.editingUseCaseId = state.usecases[0].id;
+      renderTab();
+    }).catch(function (err) {
+      var message = err && err.message ? err.message : "Gagal memuat data.";
+      if (message.indexOf("Token") !== -1) {
+        logout();
+      } else {
+        toast(message);
+      }
+    });
+  }
 
-    var id = document.createElement("span");
-    id.className = "ap-id";
-    id.textContent = "#" + item.id;
-    head.appendChild(id);
+  function renderTabs() {
+    var wrap = byId("admin-tabs");
+    if (!wrap) return;
+    wrap.replaceChildren();
+    TABS.forEach(function (tab) {
+      var node = button(tab.label, "tab" + (state.tab === tab.id ? " is-active" : ""), function () {
+        showTab(tab.id);
+      });
+      node.type = "button";
+      node.role = "tab";
+      node.setAttribute("aria-selected", String(state.tab === tab.id));
+      node.setAttribute("aria-controls", "panel-" + tab.id);
+      node.setAttribute("data-tab", tab.id);
+      wrap.appendChild(node);
+    });
+  }
 
-    var switchLabel = document.createElement("label");
-    switchLabel.className = "switch";
-    var checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.name = "aktif";
-    checkbox.checked = item.aktif !== false;
-    var switchText = document.createElement("span");
-    switchText.textContent = "Aktif";
-    switchLabel.appendChild(checkbox);
-    switchLabel.appendChild(switchText);
-    head.appendChild(switchLabel);
-    form.appendChild(head);
+  function showTab(id) {
+    state.tab = id;
+    renderTabs();
+    renderTab();
+  }
 
-    var grid = document.createElement("div");
-    grid.className = "ap-grid";
+  function renderTab() {
+    var wrap = byId("admin-panels");
+    if (!wrap) return;
+    wrap.replaceChildren();
+    var builders = {
+      paket: packagePanel,
+      kategori: categoryPanel,
+      halaman: pagePanel,
+      faq: faqPanel,
+      usecase: useCasePanel,
+      pesan: messagePanel,
+      setelan: settingsPanel
+    };
+    var builder = builders[state.tab] || packagePanel;
+    var panel = builder();
+    panel.setAttribute("data-reveal", "");
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", "tab-" + state.tab + "-btn");
+    wrap.appendChild(panel);
+  }
 
-    grid.appendChild(field("Nama", "text", "nama", item.nama, "required"));
-    grid.appendChild(field("Harga (IDR, tanpa Rp)", "text", "harga", item.harga, "required"));
-    grid.appendChild(field("Badge", "text", "badge", item.badge, ""));
-    grid.appendChild(field("Urutan", "number", "urutan", item.urutan, "required", { min: "1", step: "1" }));
+  function emptyState(message) {
+    var node = el("div", "empty-state", message);
+    return node;
+  }
 
-    form.appendChild(grid);
+  function listItem(title, meta, actions) {
+    var item = el("div", "admin-list-item");
+    var head = el("div", "admin-list-item-summary");
+    head.appendChild(el("strong", null, title));
+    if (meta) item.appendChild(head), item.appendChild(el("div", "admin-list-item-meta", meta));
+    if (actions) item.appendChild(actions);
+    return item;
+  }
 
-    var fiturField = document.createElement("label");
-    fiturField.className = "form-field";
-    var fiturLabel = document.createElement("span");
-    fiturLabel.textContent = "Fitur (pisahkan dengan |)";
-    var fitur = document.createElement("textarea");
-    fitur.name = "fitur";
-    fitur.rows = 9;
-    fitur.required = true;
-    fitur.value = Array.isArray(item.fitur) ? item.fitur.join("|") : String(item.fitur || "");
-    fiturField.appendChild(fiturLabel);
-    fiturField.appendChild(fitur);
-    form.appendChild(fiturField);
+  /* ------------------------------------------------------------------ Paket */
 
-    var actions = document.createElement("div");
-    actions.className = "ap-actions";
+  function packagePanel() {
+    var wrap = el("div", "admin-layout");
+    var listCol = el("div");
 
-    var save = document.createElement("button");
-    save.type = "submit";
-    save.className = "btn btn-primary btn-small";
-    save.textContent = "Simpan paket";
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Daftar paket"));
+    head.appendChild(button("Tambah paket", "btn btn-primary btn-small", function () {
+      state.editingPackageId = null;
+      renderTab();
+    }));
+    listCol.appendChild(head);
 
-    var saved = document.createElement("span");
-    saved.className = "ap-saved";
-    saved.setAttribute("role", "status");
-    saved.setAttribute("aria-live", "polite");
+    var list = el("div", "admin-list");
+    if (!state.packages.length) {
+      list.appendChild(emptyState("Belum ada paket. Tambahkan paket pertama di kolom editor."));
+    } else {
+      state.packages.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+        .forEach(function (item) {
+          var actions = el("div", "row-actions");
+          actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
+            state.editingPackageId = item.id;
+            renderTab();
+          }));
+          actions.appendChild(button(item.aktif ? "Nonaktifkan" : "Aktifkan", "btn btn-ghost btn-small", function () {
+            togglePackage(item.id);
+          }));
+          actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
+            deletePackage(item.id);
+          }));
 
-    actions.appendChild(save);
-    actions.appendChild(saved);
-    form.appendChild(actions);
+          var meta = formatRp(item.harga) + " · " + (item.kategori && item.kategori.nama || "Umum") +
+            " · " + (item.aktif ? "Aktif" : "Nonaktif");
+
+          list.appendChild(listItem(item.nama || "Paket", meta, actions));
+        });
+    }
+    listCol.appendChild(list);
+    wrap.appendChild(listCol);
+
+    var selected = state.packages.filter(function (item) { return item.id === state.editingPackageId; })[0] || null;
+    var editor = el("div", "admin-editor");
+    editor.appendChild(packageForm(selected));
+    wrap.appendChild(editor);
+
+    return wrap;
+  }
+
+  function packageForm(item) {
+    var form = el("form", "form-grid");
+    form.setAttribute("novalidate", "");
+    form.innerHTML =
+      '<label class="form-field"><span>Nama</span><input name="nama" type="text" required placeholder="Nama paket"></label>' +
+      '<label class="form-field"><span>Harga (IDR/bulan)</span><input name="harga" type="text" inputmode="numeric" required placeholder="40000"></label>' +
+      '<label class="form-field"><span>Badge</span><input name="badge" type="text" placeholder="PALING LENGKAP"></label>' +
+      '<label class="form-field"><span>Kategori</span><select name="kategori"></select></label>' +
+      '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
+      '<div class="form-field"><span>Status</span><label class="check"><input type="checkbox" name="aktif" checked> Paket aktif</label></div>' +
+      '<label class="form-field full"><span>Deskripsi singkat</span><textarea name="deskripsi" rows="3" placeholder="Deskripsi untuk kartu paket."></textarea></label>' +
+      '<label class="form-field full"><span>Fitur (pisahkan dengan |)</span><textarea name="fitur" rows="7" placeholder="2 GB RAM|1 vCPU|20 GB NVMe"></textarea></label>' +
+      '<label class="form-field full"><span>Cocok untuk (pisahkan dengan |)</span><textarea name="cocok_for" rows="3" placeholder="website & blog|api & backend"></textarea></label>' +
+      '<div class="form-row">' +
+      '<label class="form-field"><span>vCPU</span><input name="vcpu" type="text" placeholder="1"></label>' +
+      '<label class="form-field"><span>RAM</span><input name="ram" type="text" placeholder="2 GB"></label>' +
+      '</div>' +
+      '<div class="form-row">' +
+      '<label class="form-field"><span>Storage</span><input name="storage" type="text" placeholder="20 GB"></label>' +
+      '<label class="form-field"><span>Network</span><input name="network" type="text" placeholder="10 Gbps"></label>' +
+      '</div>' +
+      '<div class="form-actions full">' +
+      '<button class="btn btn-primary" type="submit">Simpan paket</button>' +
+      '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
+      '</div>';
+
+    var select = form.elements.kategori;
+    state.categories.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+      .forEach(function (category) {
+        var option = el("option", null, category.nama);
+        option.value = category.id;
+        select.appendChild(option);
+      });
+
+    function setValue(name, value) {
+      var node = form.elements[name];
+      if (node) node.value = value == null ? "" : String(value);
+    }
+
+    setValue("nama", item && item.nama);
+    setValue("harga", item && item.harga);
+    setValue("badge", item && item.badge);
+    if (item && item.kategori && item.kategori.id) select.value = item.kategori.id;
+    setValue("urutan", item && item.urutan != null ? item.urutan : 0);
+    form.elements.aktif.checked = !(item && item.aktif === false);
+    setValue("deskripsi", item && item.deskripsi);
+    setValue("fitur", item && asArray(item.fitur).join("|"));
+    setValue("cocok_for", item && asArray(item.cocok_for).join("|"));
+    setValue("vcpu", item && item.vcpu);
+    setValue("ram", item && item.ram);
+    setValue("storage", item && item.storage);
+    setValue("network", item && item.network);
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      var button = save;
-      var status = saved;
-
-      button.disabled = true;
-      status.textContent = "Menyimpan...";
-
-      var payload = {
-        token: state.token,
-        id: item.id,
-        nama: form.elements.nama.value.trim(),
-        harga: form.elements.harga.value.trim(),
-        badge: form.elements.badge.value.trim(),
-        fitur: form.elements.fitur.value.trim(),
-        urutan: Number(form.elements.urutan.value) || 0,
-        aktif: form.elements.aktif.checked
-      };
-
-      api("update-paket", payload).then(function () {
-        item.nama = payload.nama;
-        item.harga = payload.harga;
-        item.badge = payload.badge;
-        item.fitur = payload.fitur;
-        item.urutan = payload.urutan;
-        item.aktif = payload.aktif;
-        status.textContent = "Tersimpan";
-        toast("Paket diperbarui");
-      }).catch(function (error) {
-        status.textContent = "";
-        toast(error.message || "Gagal menyimpan paket");
-      }).finally(function () {
-        button.disabled = false;
-      });
+      var payload = Object.fromEntries(new FormData(form).entries());
+      payload.aktif = form.elements.aktif.checked;
+      payload.urutan = Number(payload.urutan || 0);
+      if (item && item.id) payload.id = item.id;
+      savePackage(payload, item, form);
     });
 
-    checkbox.addEventListener("change", function () {
-      var next = checkbox.checked;
-      var original = item.aktif !== false;
-
-      api("toggle-paket", {
-        token: state.token,
-        id: item.id,
-        aktif: next
-      }).then(function () {
-        item.aktif = next;
-        toast(next ? "Paket diaktifkan" : "Paket dinonaktifkan");
-      }).catch(function (error) {
-        checkbox.checked = original;
-        toast(error.message || "Gagal mengubah status paket");
-      });
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.editingPackageId = null;
+      renderTab();
     });
 
     return form;
   }
 
-  function field(labelText, type, name, value, required, attrs) {
-    var wrap = document.createElement("label");
-    wrap.className = "form-field";
+  function savePackage(payload, original, form) {
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    var action = original && original.id ? "update-paket" : "create-paket";
 
-    var span = document.createElement("span");
-    span.textContent = labelText;
-    wrap.appendChild(span);
+    api(action, payload).then(function (data) {
+      toast("Paket disimpan.");
+      state.editingPackageId = data && data.id ? data.id : (original && original.id);
+      return loadAll();
+    }).then(function () {
+      selectPackage(state.editingPackageId);
+    }).catch(showError).finally(function () {
+      if (submit) submit.disabled = false;
+    });
+  }
 
-    var input = document.createElement("input");
-    input.type = type;
-    input.name = name;
-    input.value = value == null ? "" : String(value);
-    if (required) {
-      input.required = true;
+  function selectPackage(id) {
+    state.editingPackageId = id;
+    renderTab();
+  }
+
+  function togglePackage(id) {
+    api("toggle-paket", { id: id }).then(function () {
+      toast("Status paket diperbarui.");
+      return loadAll();
+    }).then(function () {
+      if (state.editingPackageId === id) renderTab();
+    }).catch(showError);
+  }
+
+  function deletePackage(id) {
+    var item = state.packages.filter(function (entry) { return entry.id === id; })[0];
+    if (!item) return;
+    if (!window.confirm("Hapus paket " + (item.nama || id) + "? Tindakan ini tidak bisa dibatalkan.")) return;
+    api("delete-paket", { id: id }).then(function () {
+      toast("Paket dihapus.");
+      state.editingPackageId = state.packages.length ? state.packages[0].id : null;
+      return loadAll();
+    }).then(function () {
+      selectPackage(state.editingPackageId);
+    }).catch(showError);
+  }
+
+  /* ---------------------------------------------------------------- Kategori */
+
+  function categoryPanel() {
+    var wrap = el("div", "admin-layout");
+    var listCol = el("div");
+
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Daftar kategori"));
+    head.appendChild(button("Tambah kategori", "btn btn-primary btn-small", function () {
+      state.editingCategoryId = null;
+      renderTab();
+    }));
+    listCol.appendChild(head);
+
+    var list = el("div", "admin-list");
+    if (!state.categories.length) {
+      list.appendChild(emptyState("Belum ada kategori."));
+    } else {
+      state.categories.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+        .forEach(function (item) {
+          var count = state.packages.filter(function (pkg) {
+            return pkg.kategori && (pkg.kategori.id === item.id || pkg.kategori.slug === item.id);
+          }).length;
+          var actions = el("div", "row-actions");
+          actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
+            state.editingCategoryId = item.id;
+            renderTab();
+          }));
+          actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
+            deleteCategory(item.id);
+          }));
+          list.appendChild(listItem(item.nama, item.slug + " · " + count + " paket", actions));
+        });
     }
-    if (attrs) {
-      Object.keys(attrs).forEach(function (key) {
-        input.setAttribute(key, attrs[key]);
-      });
-    }
+    listCol.appendChild(list);
+    wrap.appendChild(listCol);
 
-    wrap.appendChild(input);
+    var selected = state.categories.filter(function (item) { return item.id === state.editingCategoryId; })[0] || null;
+    var editor = el("div", "admin-editor");
+    editor.appendChild(categoryForm(selected));
+    wrap.appendChild(editor);
+
     return wrap;
   }
 
-  function renderSettings() {
-    var wrap = byId("setelan-form-fields");
-    wrap.replaceChildren();
+  function categoryForm(item) {
+    var form = el("form", "form-grid");
+    form.setAttribute("novalidate", "");
+    form.innerHTML =
+      '<label class="form-field"><span>Nama</span><input name="nama" type="text" required placeholder="Kategori"></label>' +
+      '<label class="form-field"><span>Slug</span><input name="slug" type="text" required placeholder="kategori"></label>' +
+      '<label class="form-field full"><span>Deskripsi</span><textarea name="deskripsi" rows="3"></textarea></label>' +
+      '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
+      '<div class="form-field"><span>Status</span><label class="check"><input type="checkbox" name="aktif" checked> Kategori aktif</label></div>' +
+      '<div class="form-actions full">' +
+      '<button class="btn btn-primary" type="submit">Simpan kategori</button>' +
+      '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
+      '</div>';
 
-    FIELDS.forEach(function (field) {
-      var isTextarea = field.type === "textarea" || field.key === "faq_json";
-      var row = document.createElement("label");
-      row.className = "form-field" + (isTextarea ? " full" : "");
-
-      var label = document.createElement("span");
-      label.textContent = field.label;
-      row.appendChild(label);
-
-      var input;
-      if (isTextarea) {
-        input = document.createElement("textarea");
-        input.rows = field.rows || (field.key === "faq_json" ? 12 : 3);
-      } else {
-        input = document.createElement("input");
-        input.type = field.type || "text";
-      }
-      input.name = field.key;
-      input.value = settingValue(field.key);
-      if (field.key === "faq_json") {
-        input.spellcheck = false;
-      }
-
-      row.appendChild(input);
-      wrap.appendChild(row);
-    });
-  }
-
-  function settingValue(key) {
-    if (key === "faq_json") {
-      var raw = state.settings[key];
-      if (!raw) {
-        return DEFAULT_SETTINGS.faq_json;
-      }
-      try {
-        return JSON.stringify(JSON.parse(raw), null, 2);
-      } catch (error) {
-        return raw;
-      }
-    }
-    return state.settings[key] || DEFAULT_SETTINGS[key] || "";
-  }
-
-  function readSettings() {
-    var values = {};
-    var container = byId("setelan-form-fields");
-
-    FIELDS.forEach(function (field) {
-      var input = container.querySelector('[name="' + field.key + '"]');
-      values[field.key] = String(input ? input.value : "").trim();
-    });
-
-    var parsed;
-    try {
-      parsed = JSON.parse(values.faq_json);
-    } catch (error) {
-      throw new Error("faq_json bukan JSON valid.");
+    function setValue(name, value) {
+      var node = form.elements[name];
+      if (node) node.value = value == null ? "" : String(value);
     }
 
-    if (!Array.isArray(parsed)) {
-      throw new Error("faq_json harus berupa array JSON.");
-    }
+    setValue("nama", item && item.nama);
+    setValue("slug", item && item.slug);
+    setValue("deskripsi", item && item.deskripsi);
+    setValue("urutan", item && item.urutan != null ? item.urutan : 0);
+    form.elements.aktif.checked = !(item && item.aktif === false);
 
-    parsed.forEach(function (item, index) {
-      if (!item || typeof item.q !== "string" || typeof item.a !== "string") {
-        throw new Error("Item FAQ ke-" + (index + 1) + " harus memuat string q dan a.");
-      }
-    });
-
-    return values;
-  }
-
-  function loadPackages() {
-    return api("list-paket", { token: state.token }).then(function (data) {
-      state.packages = data && Array.isArray(data.paket) ? data.paket : [];
-      renderPackages();
-    });
-  }
-
-  function loadSettings() {
-    return getSite().then(function (data) {
-      state.settings = Object.assign({}, DEFAULT_SETTINGS, data.setelan || {});
-      renderSettings();
-    });
-  }
-
-  function loadAll() {
-    return Promise.all([loadPackages(), loadSettings()]);
-  }
-
-  function switchTab(name) {
-    var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
-    tabs.forEach(function (tab) {
-      var active = tab.dataset.tab === name;
-      tab.classList.toggle("is-active", active);
-      tab.setAttribute("aria-selected", active ? "true" : "false");
-    });
-
-    ["paket", "setelan"].forEach(function (panel) {
-      byId("tab-" + panel).hidden = panel !== name;
-    });
-  }
-
-  function bindEvents() {
-    byId("login-form").addEventListener("submit", function (event) {
+    form.addEventListener("submit", function (event) {
       event.preventDefault();
-      var username = byId("username").value.trim();
-      var password = byId("password").value;
-
-      byId("login-error").hidden = true;
-
-      if (!username || !password) {
-        showLoginError("Isi username dan password.");
-        return;
-      }
-
-      setLoginLoading(true);
-
-      api("login", { username: username, password: password }).then(function (data) {
-        if (!data || !data.token) {
-          throw new Error("Respons login tidak valid.");
-        }
-        state.token = data.token;
-        sessionStorage.setItem(TOKEN_KEY, data.token);
-        byId("password").value = "";
-        return loadAll().then(showPanel);
-      }).catch(function (error) {
-        showLoginError(error.message || "Login gagal.");
-      }).finally(function () {
-        setLoginLoading(false);
-      });
+      var payload = Object.fromEntries(new FormData(form).entries());
+      payload.aktif = form.elements.aktif.checked;
+      payload.urutan = Number(payload.urutan || 0);
+      if (item && item.id) payload.id = item.id;
+      saveCategory(payload, item, form);
     });
 
-    byId("logout-btn").addEventListener("click", logout);
-    byId("refresh-paket").addEventListener("click", function () {
-      loadPackages().then(function () {
-        toast("Data paket diperbarui");
-      }).catch(function (error) {
-        toast(error.message || "Gagal memuat paket");
-      });
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.editingCategoryId = null;
+      renderTab();
     });
 
-    byId("refresh-setelan").addEventListener("click", function () {
-      loadSettings().then(function () {
-        toast("Data setelan diperbarui");
-      }).catch(function (error) {
-        toast(error.message || "Gagal memuat setelan");
-      });
+    return form;
+  }
+
+  function saveCategory(payload, original, form) {
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.disabled = true;
+    var action = original && original.id ? "update-kategori" : "create-kategori";
+
+    api(action, payload).then(function () {
+      toast("Kategori disimpan.");
+      state.editingCategoryId = original && original.id ? original.id : null;
+      return loadAll();
+    }).then(function () {
+      if (state.editingCategoryId) renderTab();
+    }).catch(showError).finally(function () {
+      if (submit) submit.disabled = false;
     });
+  }
 
-    byId("setelan-form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      var status = byId("setelan-status");
-      var button = byId("save-setelan");
+  function deleteCategory(id) {
+    var item = state.categories.filter(function (entry) { return entry.id === id; })[0];
+    if (!item) return;
+    if (!window.confirm("Hapus kategori " + (item.nama || id) + "? Paket yang memakainya akan dipindahkan ke kategori lain.")) return;
+    api("delete-kategori", { id: id }).then(function () {
+      toast("Kategori dihapus.");
+      state.editingCategoryId = state.categories.length ? state.categories[0].id : null;
+      return loadAll();
+    }).then(function () {
+      selectCategory(state.editingCategoryId);
+    }).catch(showError);
+  }
 
-      var values;
-      try {
-        values = readSettings();
-      } catch (error) {
-        status.textContent = "";
-        toast(error.message || "Setelan tidak valid");
-        return;
-      }
+  function selectCategory(id) {
+    state.editingCategoryId = id;
+    renderTab();
+  }
 
-      var keys = FIELDS.map(function (field) {
-        return field.key;
-      }).filter(function (key) {
-        return values[key] !== String(state.settings[key] || DEFAULT_SETTINGS[key] || "").trim();
-      });
+  /* ---------------------------------------------------------------- Halaman */
 
-      if (!keys.length) {
-        status.textContent = "Tidak ada perubahan";
-        return;
-      }
+  function pagePanel() {
+    var wrap = el("div");
 
-      button.disabled = true;
-      status.textContent = "Menyimpan...";
-
-      var chain = Promise.resolve();
-      keys.forEach(function (key) {
-        chain = chain.then(function () {
-          status.textContent = "Menyimpan " + key + "...";
-          return api("update-setelan", {
-            token: state.token,
-            key: key,
-            value: values[key]
-          }).then(function () {
-            state.settings[key] = values[key];
-          });
+    var picker = el("div", "page-picker");
+    if (!state.pages.length) {
+      picker.appendChild(emptyState("Belum ada halaman."));
+    } else {
+      state.pages.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+        .forEach(function (item) {
+          picker.appendChild(button(item.nama, "btn btn-ghost btn-small", function () {
+            state.editingPageSlug = item.slug;
+            renderTab();
+          }));
         });
-      });
+    }
+    wrap.appendChild(picker);
 
-      chain.then(function () {
-        status.textContent = "Tersimpan";
-        toast("Setelan diperbarui");
-      }).catch(function (error) {
-        status.textContent = "";
-        toast(error.message || "Gagal menyimpan setelan");
-      }).finally(function () {
-        button.disabled = false;
-      });
-    });
+    var selected = state.pages.filter(function (item) { return item.slug === state.editingPageSlug; })[0] || state.pages[0] || null;
+    var editor = el("div", "admin-editor");
+    if (selected) {
+      editor.appendChild(pageForm(selected));
+      editor.appendChild(el("p", "panel-hint",
+        "Slug tidak diubah agar URL dan tautan tetap stabil. Halaman tetap muncul di navigasi sesuai daftar halaman ini."));
+    } else {
+      editor.appendChild(emptyState("Belum ada halaman untuk diedit."));
+    }
+    wrap.appendChild(editor);
 
-    document.querySelectorAll(".tab").forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        switchTab(tab.dataset.tab);
-      });
-    });
+    return wrap;
   }
 
-  function bootstrap() {
-    var token = sessionStorage.getItem(TOKEN_KEY);
-    if (!token) {
-      showLogin();
+  function pageForm(item) {
+    var form = el("form", "form-grid");
+    form.setAttribute("novalidate", "");
+    form.innerHTML =
+      '<label class="form-field"><span>Nama halaman</span><input name="nama" type="text" required></label>' +
+      '<label class="form-field"><span>Status</span><select name="status"><option value="active">Active</option><option value="draft">Draft</option></select></label>' +
+      '<label class="form-field full"><span>Hero headline</span><input name="hero_headline" type="text"></label>' +
+      '<label class="form-field full"><span>Hero subheadline</span><textarea name="hero_subheadline" rows="2"></textarea></label>' +
+      '<label class="form-field full"><span>Isi halaman (HTML)</span><textarea name="body_html" rows="10" class="json-field" placeholder="<p>...</p>"></textarea></label>' +
+      '<label class="form-field"><span>Meta title</span><input name="meta_title" type="text"></label>' +
+      '<label class="form-field"><span>Meta description</span><textarea name="meta_description" rows="2"></textarea></label>' +
+      '<label class="form-field"><span>SEO title</span><input name="seo_title" type="text"></label>' +
+      '<label class="form-field"><span>SEO description</span><textarea name="seo_description" rows="2"></textarea></label>' +
+      '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
+      '<div class="form-field"><span>Status tampil</span><label class="check"><input type="checkbox" name="aktif" checked> Halaman aktif</label></div>' +
+      '<div class="form-actions full">' +
+      '<button class="btn btn-primary" type="submit">Simpan halaman</button>' +
+      '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
+      '</div>';
+
+    function setValue(name, value) {
+      var node = form.elements[name];
+      if (node) node.value = value == null ? "" : String(value);
+    }
+
+    setValue("nama", item && item.nama);
+    setValue("status", item && item.status || "active");
+    setValue("hero_headline", item && item.hero_headline);
+    setValue("hero_subheadline", item && item.hero_subheadline);
+    setValue("body_html", item && item.body_html);
+    setValue("meta_title", item && item.meta_title);
+    setValue("meta_description", item && item.meta_description);
+    setValue("seo_title", item && item.seo_title);
+    setValue("seo_description", item && item.seo_description);
+    setValue("urutan", item && item.urutan != null ? item.urutan : 0);
+    form.elements.aktif.checked = !(item && item.aktif === false);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var payload = Object.fromEntries(new FormData(form).entries());
+      payload.slug = item.slug;
+      payload.aktif = form.elements.aktif.checked;
+      payload.urutan = Number(payload.urutan || 0);
+      api("update-halaman", payload).then(function () {
+        toast("Halaman disimpan.");
+        return loadAll();
+      }).then(function () {
+        state.editingPageSlug = item.slug;
+        renderTab();
+      }).catch(showError);
+    });
+
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.editingPageSlug = null;
+      renderTab();
+    });
+
+    return form;
+  }
+
+  /* ------------------------------------------------------------------ FAQ */
+
+  function faqPanel() {
+    var wrap = el("div", "admin-layout");
+    var listCol = el("div");
+
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Daftar FAQ"));
+    head.appendChild(button("Tambah FAQ", "btn btn-primary btn-small", function () {
+      state.editingFaqId = null;
+      renderTab();
+    }));
+    listCol.appendChild(head);
+
+    var list = el("div", "admin-list");
+    if (!state.faq.length) {
+      list.appendChild(emptyState("Belum ada FAQ."));
+    } else {
+      state.faq.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+        .forEach(function (item) {
+          var actions = el("div", "row-actions");
+          actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
+            state.editingFaqId = item.id;
+            renderTab();
+          }));
+          actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
+            deleteFaq(item.id);
+          }));
+          list.appendChild(listItem(item.q, item.a ? item.a.slice(0, 140) + "…" : "", actions));
+        });
+    }
+    listCol.appendChild(list);
+    wrap.appendChild(listCol);
+
+    var selected = state.faq.filter(function (item) { return item.id === state.editingFaqId; })[0] || null;
+    var editor = el("div", "admin-editor");
+    editor.appendChild(faqForm(selected));
+    wrap.appendChild(editor);
+
+    return wrap;
+  }
+
+  function faqForm(item) {
+    var form = el("form", "form-grid");
+    form.setAttribute("novalidate", "");
+    form.innerHTML =
+      '<label class="form-field full"><span>Pertanyaan</span><input name="q" type="text" required></label>' +
+      '<label class="form-field full"><span>Jawaban</span><textarea name="a" rows="5" required></textarea></label>' +
+      '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
+      '<div class="form-field"><span>Status</span><label class="check"><input type="checkbox" name="aktif" checked> FAQ aktif</label></div>' +
+      '<div class="form-actions full">' +
+      '<button class="btn btn-primary" type="submit">Simpan FAQ</button>' +
+      '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
+      '</div>';
+
+    function setValue(name, value) {
+      var node = form.elements[name];
+      if (node) node.value = value == null ? "" : String(value);
+    }
+
+    setValue("q", item && item.q);
+    setValue("a", item && item.a);
+    setValue("urutan", item && item.urutan != null ? item.urutan : 0);
+    form.elements.aktif.checked = !(item && item.aktif === false);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var payload = Object.fromEntries(new FormData(form).entries());
+      payload.aktif = form.elements.aktif.checked;
+      payload.urutan = Number(payload.urutan || 0);
+      if (item && item.id) payload.id = item.id;
+      api(item && item.id ? "update-faq" : "create-faq", payload).then(function () {
+        toast("FAQ disimpan.");
+        state.editingFaqId = item && item.id ? item.id : null;
+        return loadAll();
+      }).then(function () {
+        if (state.editingFaqId) renderTab();
+      }).catch(showError);
+    });
+
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.editingFaqId = null;
+      renderTab();
+    });
+
+    return form;
+  }
+
+  function deleteFaq(id) {
+    var item = state.faq.filter(function (entry) { return entry.id === id; })[0];
+    if (!item) return;
+    if (!window.confirm("Hapus FAQ ini?")) return;
+    api("delete-faq", { id: id }).then(function () {
+      toast("FAQ dihapus.");
+      state.editingFaqId = state.faq.length ? state.faq[0].id : null;
+      return loadAll();
+    }).then(function () {
+      selectFaq(state.editingFaqId);
+    }).catch(showError);
+  }
+
+  function selectFaq(id) {
+    state.editingFaqId = id;
+    renderTab();
+  }
+
+  /* -------------------------------------------------------------- Pengguna */
+
+  function useCasePanel() {
+    var wrap = el("div", "admin-layout");
+    var listCol = el("div");
+
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Kebutuhan"));
+    head.appendChild(button("Tambah kebutuhan", "btn btn-primary btn-small", function () {
+      state.editingUseCaseId = null;
+      renderTab();
+    }));
+    listCol.appendChild(head);
+
+    var list = el("div", "admin-list");
+    if (!state.usecases.length) {
+      list.appendChild(emptyState("Belum ada kebutuhan."));
+    } else {
+      state.usecases.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
+        .forEach(function (item) {
+          var actions = el("div", "row-actions");
+          actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
+            state.editingUseCaseId = item.id;
+            renderTab();
+          }));
+          actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
+            deleteUseCase(item.id);
+          }));
+          list.appendChild(listItem(item.nama, item.deskripsi ? item.deskripsi.slice(0, 140) + "…" : "", actions));
+        });
+    }
+    listCol.appendChild(list);
+    wrap.appendChild(listCol);
+
+    var selected = state.usecases.filter(function (item) { return item.id === state.editingUseCaseId; })[0] || null;
+    var editor = el("div", "admin-editor");
+    editor.appendChild(useCaseForm(selected));
+    wrap.appendChild(editor);
+
+    return wrap;
+  }
+
+  function useCaseForm(item) {
+    var form = el("form", "form-grid");
+    form.setAttribute("novalidate", "");
+    form.innerHTML =
+      '<label class="form-field full"><span>Nama kebutuhan</span><input name="nama" type="text" required></label>' +
+      '<label class="form-field full"><span>Deskripsi</span><textarea name="deskripsi" rows="4" required></textarea></label>' +
+      '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
+      '<div class="form-field"><span>Status</span><label class="check"><input type="checkbox" name="aktif" checked> Tampil</label></div>' +
+      '<div class="form-actions full">' +
+      '<button class="btn btn-primary" type="submit">Simpan kebutuhan</button>' +
+      '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
+      '</div>';
+
+    function setValue(name, value) {
+      var node = form.elements[name];
+      if (node) node.value = value == null ? "" : String(value);
+    }
+
+    setValue("nama", item && item.nama);
+    setValue("deskripsi", item && item.deskripsi);
+    setValue("urutan", item && item.urutan != null ? item.urutan : 0);
+    form.elements.aktif.checked = !(item && item.aktif === false);
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var payload = Object.fromEntries(new FormData(form).entries());
+      payload.aktif = form.elements.aktif.checked;
+      payload.urutan = Number(payload.urutan || 0);
+      if (item && item.id) payload.id = item.id;
+      api(item && item.id ? "update-usecase" : "create-usecase", payload).then(function () {
+        toast("Kebutuhan disimpan.");
+        state.editingUseCaseId = item && item.id ? item.id : null;
+        return loadAll();
+      }).then(function () {
+        if (state.editingUseCaseId) renderTab();
+      }).catch(showError);
+    });
+
+    form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.editingUseCaseId = null;
+      renderTab();
+    });
+
+    return form;
+  }
+
+  function deleteUseCase(id) {
+    var item = state.usecases.filter(function (entry) { return entry.id === id; })[0];
+    if (!item) return;
+    if (!window.confirm("Hapus kebutuhan ini?")) return;
+    api("delete-usecase", { id: id }).then(function () {
+      toast("Kebutuhan dihapus.");
+      state.editingUseCaseId = state.usecases.length ? state.usecases[0].id : null;
+      return loadAll();
+    }).then(function () {
+      selectUseCase(state.editingUseCaseId);
+    }).catch(showError);
+  }
+
+  function selectUseCase(id) {
+    state.editingUseCaseId = id;
+    renderTab();
+  }
+
+  /* ------------------------------------------------------------------ Pesan */
+
+  function messagePanel() {
+    var wrap = el("div");
+
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Pesan masuk"));
+    head.appendChild(button("Perbarui", "btn btn-ghost btn-small", function () {
+      loadAll().then(function () { toast("Pesan diperbarui."); });
+    }));
+    wrap.appendChild(head);
+    wrap.appendChild(el("p", "panel-hint",
+      "Pesan dari form kontak disimpan di sheet Pesan. Tombol ini menampilkan data terbaru; kredensial admin tetap di sheet Setelan."));
+
+    var list = el("div", "message-list");
+    if (!state.messages.length) {
+      list.appendChild(emptyState("Belum ada pesan. Kirim pertanyaan melalui form kontak di halaman Kontak."));
+    } else {
+      state.messages.slice().reverse().forEach(function (item) {
+        var box = el("div", "message-item");
+        var top = el("div", "message-item-head");
+        top.appendChild(el("strong", null, item.nama || "Tanpa nama"));
+        top.appendChild(el("span", "pill pill--muted", item.status || "baru"));
+        box.appendChild(top);
+
+        var meta = el("div", "message-item-meta");
+        meta.textContent = String(item.timestamp || "") + " · " + (item.telegram || "-") +
+          (item.paket ? " · " + item.paket : "") + " · " + (item.id || "");
+        box.appendChild(meta);
+
+        box.appendChild(el("p", null, item.pesan || ""));
+        list.appendChild(box);
+      });
+    }
+    wrap.appendChild(list);
+    return wrap;
+  }
+
+  /* ---------------------------------------------------------------- Setelan */
+
+  function settingsPanel() {
+    var wrap = el("div");
+
+    wrap.appendChild(el("p", "panel-hint",
+      "Semua teks situs ini disimpan ke sheet Setelan. Kredensial admin tidak diubah di sini; edit sheet Setelan atau ganti lewat proses yang tersedia."));
+
+    var form = el("form", "settings-form");
+    form.setAttribute("novalidate", "");
+
+    SETTING_GROUPS.forEach(function (group) {
+      var section = el("section", "settings-group");
+      section.appendChild(el("h3", null, group.title));
+      if (group.hint) section.appendChild(el("p", "panel-hint", group.hint));
+      var grid = el("div", "form-grid");
+      group.fields.forEach(function (field) {
+        var input = el(field.type === "textarea" ? "textarea" : "input");
+        input.name = field.key;
+        input.id = "setting-" + field.key;
+        if (field.type === "textarea") input.rows = 4;
+        if (field.key.indexOf("_json") !== -1) input.classList.add("json-field");
+        input.value = state.settings[field.key] == null ? "" : String(state.settings[field.key]);
+
+        var label = el("label", "form-field");
+        label.appendChild(el("span", null, field.label));
+        label.appendChild(input);
+        if (field.hint) label.appendChild(el("small", "muted", field.hint));
+        grid.appendChild(label);
+      });
+      section.appendChild(grid);
+      form.appendChild(section);
+    });
+
+    var actions = el("div", "form-actions");
+    var save = el("button", "btn btn-primary", "Simpan semua setelan");
+    save.type = "submit";
+    var status = el("span", "form-status", "");
+    actions.appendChild(save);
+    actions.appendChild(status);
+    form.appendChild(actions);
+    form.addEventListener("submit", saveSettings);
+
+    wrap.appendChild(form);
+    return wrap;
+  }
+
+  function saveSettings(event) {
+    event.preventDefault();
+    var form = event.target;
+    var status = form.querySelector(".form-status");
+    var updates = [];
+    var invalidKey = null;
+
+    form.querySelectorAll("input, textarea").forEach(function (input) {
+      if (!input.name) return;
+      if (input.name === "admin_username" || input.name === "admin_password") return;
+      var current = state.settings[input.name];
+      var value = input.value;
+      if (String(current == null ? "" : current) !== String(value)) {
+        if (input.name.indexOf("_json") !== -1) {
+          try {
+            JSON.parse(value);
+          } catch (err) {
+            invalidKey = input.name;
+            return;
+          }
+        }
+        updates.push({ key: input.name, value: value });
+      }
+    });
+
+    if (invalidKey) {
+      if (status) {
+        status.textContent = "JSON tidak valid di " + invalidKey + ". Tidak ada setelan yang disimpan.";
+        status.className = "form-status is-error";
+      }
       return;
     }
 
-    state.token = token;
+    if (!updates.length) {
+      toast("Tidak ada perubahan setelan.");
+      return;
+    }
 
-    loadAll().then(function () {
-      showPanel();
-    }).catch(function (error) {
-      sessionStorage.removeItem(TOKEN_KEY);
-      state.token = "";
-      showLogin("Sesi berakhir atau data tidak bisa dimuat: " + error.message);
+    if (status) {
+      status.textContent = "Menyimpan " + updates.length + " setelan…";
+      status.className = "form-status";
+    }
+
+    var chain = Promise.resolve();
+    updates.forEach(function (update) {
+      chain = chain.then(function () {
+        return api("update-setelan", update);
+      });
+    });
+
+    chain.then(function () {
+      updates.forEach(function (update) {
+        state.settings[update.key] = update.value;
+      });
+      if (status) {
+        status.textContent = updates.length + " setelan disimpan.";
+        status.className = "form-status is-success";
+      }
+      toast("Setelan disimpan.");
+    }).catch(function (err) {
+      if (status) {
+        status.textContent = err && err.message ? err.message : "Gagal menyimpan setelan.";
+        status.className = "form-status is-error";
+      }
+      showError(err);
     });
   }
 
-  bindEvents();
-  bootstrap();
+  function showError(error) {
+    var message = error && error.message ? error.message : "Terjadi galat.";
+    toast(message);
+  }
+
+  byId("login-form").addEventListener("submit", doLogin);
+  byId("logout-btn").addEventListener("click", logout);
+
+  if (state.token) {
+    showPanel();
+  } else {
+    showLogin();
+  }
+
+  window.__rizzAdminReady = true;
 })();
