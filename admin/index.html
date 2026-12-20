@@ -6,13 +6,14 @@
   <title>Admin — RIZZ CELL</title>
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a0a0b">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/styles.css">
   <script>
     (function () {
-      document.documentElement.classList.add("motion-ready");
       window.__rizzMotionStarted = false;
       window.__rizzMotionFallback = window.setTimeout(function () {
         if (!window.__rizzMotionStarted) {
@@ -21,12 +22,16 @@
           });
         }
       }, 4000);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("motion-ready");
+      }
     })();
   </script>
   <script src="../config.js"></script>
 </head>
 <body class="admin-body">
   <div class="progress-bar" aria-hidden="true"></div>
+
   <header class="admin-header">
     <div class="container admin-header-inner">
       <a class="brand" href="../index.html" aria-label="RIZZ CELL, kembali ke beranda">
@@ -46,7 +51,7 @@
       <div class="login-card" data-reveal>
         <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Admin access</p>
         <h1>Masuk<br><em>console.</em></h1>
-        <p class="login-desc">Kelola paket VPS dan setelan situs. Kredensial diverifikasi di sheet "Setelan", bukan di browser.</p>
+        <p class="login-desc">Kelola paket, kategori, halaman, FAQ, pengguna, pesan, dan setelan situs. Semua data disimpan di sheet, bukan di browser.</p>
 
         <form id="login-form" novalidate>
           <label class="form-field">
@@ -77,34 +82,8 @@
         </div>
       </div>
 
-      <div class="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal>
-        <button class="tab is-active" id="tab-paket-btn" role="tab" aria-selected="true" aria-controls="tab-paket" data-tab="paket" type="button">Paket</button>
-        <button class="tab" id="tab-setelan-btn" role="tab" aria-selected="false" aria-controls="tab-setelan" data-tab="setelan" type="button">Setelan</button>
-      </div>
-
-      <div class="tab-panel" id="tab-paket" role="tabpanel" aria-labelledby="tab-paket-btn" data-reveal>
-        <div class="panel-head">
-          <h3>Paket VPS</h3>
-          <button class="btn btn-ghost btn-small" id="refresh-paket" type="button">Perbarui</button>
-        </div>
-        <p class="panel-hint">Edik langsung, lalu simpan baris. Fitur dipisahkan dengan pipe <code>|</code>. Harga disimpan tanpa simbol Rp.</p>
-        <div id="paket-list"></div>
-      </div>
-
-      <div class="tab-panel" id="tab-setelan" role="tabpanel" aria-labelledby="tab-setelan-btn" data-reveal hidden>
-        <div class="panel-head">
-          <h3>Setelan situs</h3>
-          <button class="btn btn-ghost btn-small" id="refresh-setelan" type="button">Perbarui</button>
-        </div>
-        <p class="panel-hint">Nilai disimpan ke sheet "Setelan". Username/password admin tidak ditampilkan di sini.</p>
-        <form id="setelan-form" novalidate>
-          <div class="form-grid" id="setelan-form-fields"></div>
-          <div class="form-actions">
-            <button class="btn btn-primary" id="save-setelan" type="submit">Simpan setelan</button>
-            <span class="form-status" id="setelan-status" role="status" aria-live="polite"></span>
-          </div>
-        </form>
-      </div>
+      <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal></div>
+      <div id="admin-panels"></div>
     </section>
   </main>
 
