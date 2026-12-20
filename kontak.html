@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kontak — RIZZ CELL</title>
+  <meta name="description" content="Kontak RIZZ CELL untuk konsultasi VPS, order, dan dukungan melalui Telegram.">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="canonical" href="https://rizzcellvps.vercel.app/kontak.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RIZZ CELL">
+  <meta property="og:title" content="Kontak — RIZZ CELL">
+  <meta property="og:description" content="Kontak RIZZ CELL untuk konsultasi VPS, order, dan dukungan melalui Telegram.">
+  <meta property="og:url" content="https://rizzcellvps.vercel.app/kontak.html">
+  <meta property="og:image" content="https://rizzcellvps.vercel.app/assets/img/og-default.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Kontak — RIZZ CELL">
+  <meta name="twitter:description" content="Kontak RIZZ CELL untuk konsultasi VPS, order, dan dukungan melalui Telegram.">
+  <meta name="twitter:image" content="https://rizzcellvps.vercel.app/assets/img/og-default.png">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css?v=3">
+  
+  <script>
+    (function () {
+      window.__rizzMotionStarted = false;
+      window.__rizzMotionFallback = window.setTimeout(function () {
+        if (!window.__rizzMotionStarted) {
+          document.querySelectorAll("[data-reveal]").forEach(function (el) {
+            el.classList.add("is-visible");
+          });
+        }
+      }, 4000);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("motion-ready");
+      }
+    })();
+  </script>
+  <script src="config.js"></script>
+</head>
+<body data-page="kontak">
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+  <div class="progress-bar" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="RIZZ CELL, kembali ke beranda">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>RIZZ CELL</span>
+        <span class="brand-sub">VPS · Montréal</span>
+      </a>
+      <nav class="nav site-nav" aria-label="Navigasi utama">
+        <a href="index.html" data-nav="home">Beranda</a>
+        <a href="paket.html" data-nav="paket">Paket</a>
+        <a href="datacenter.html" data-nav="datacenter">Datacenter</a>
+        <a href="tentang.html" data-nav="tentang">Tentang</a>
+        <a href="faq.html" data-nav="faq">FAQ</a>
+        <a href="kontak.html" data-nav="kontak">Kontak</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-small" data-telegram href="https://t.me/seiiz_1">Konsultasi</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container page-hero__inner">
+        <p class="eyebrow" data-reveal><span class="eyebrow-line" aria-hidden="true"></span>01 — Kontak</p>
+        <h1 id="page-title" data-reveal style="--reveal-delay: 60ms">Bicara dengan kami.</h1>
+        <p class="page-hero__sub" id="page-sub" data-reveal style="--reveal-delay: 120ms">Sampaikan kebutuhan Anda; kami bantu pilih paket dan konfigurasi yang pas.</p>
+        <div class="page-hero__actions" data-reveal style="--reveal-delay: 180ms">
+          <a class="btn btn-primary" href="#contact-form">Isi pertanyaan</a>
+          <a class="btn btn-ghost" data-telegram href="https://t.me/seiiz_1">Chat Telegram</a>
+        </div>
+        <p class="page-hero__meta" data-reveal style="--reveal-delay: 240ms">
+          <span>Telegram</span>
+          <span>24/7 tiket</span>
+          <span>Montréal</span>
+        </p>
+      </div>
+    </section>
+    <section class="section" id="contact">
+      <div class="container contact-grid">
+        <div class="contact-panel">
+          <h2>Kebutuhan Anda,<br><em>dalam kalimat singkat.</em></h2>
+          <p>Sebutkan aplikasi, trafik, dan kebutuhan hardware. Semakin konkret, semakin pas rekomendasi kami.</p>
+          <dl class="contact-methods">
+            <dt>Telegram</dt><dd><a data-telegram href="https://t.me/seiiz_1">Chat Telegram</a></dd>
+            <dt>Respons</dt><dd id="contact-response">Respons biasanya dalam hitungan menit pada jam kerja; tiket 24/7 tetap aktif.</dd>
+            <dt>Jam layanan</dt><dd id="contact-hours">Senin – Sabtu, 08.00 – 22.00 WIB (UTC+7). Di luar jam itu, tiket tetap terbuka.</dd>
+            <dt>Catatan</dt><dd id="contact-note">Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertakan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.</dd>
+          </dl>
+          <div class="contact-facts">
+            <div><dt>Lokasi</dt><dd>Montréal, Canada</dd></div>
+            <div><dt>Format</dt><dd>IDR per bulan</dd></div>
+            <div><dt>Kontrak</dt><dd>Tanpa minimum</dd></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="contact-panel">
+            <h2>Kirim pertanyaan</h2>
+            <p>Form ini langsung masuk ke pesan RIZZ CELL. Anda akan mendapat balasan melalui Telegram.</p>
+            <form class="contact-form" id="contact-form" novalidate>
+              <div class="form-row">
+                <label class="form-field"><span>Nama</span><input name="nama" type="text" autocomplete="name" required placeholder="Nama Anda"></label>
+                <label class="form-field"><span>Username Telegram</span><input name="telegram" type="text" autocomplete="username" required placeholder="@username"></label>
+              </div>
+              <label class="form-field"><span>Paket yang dituju</span><select name="paket" id="contact-paket"><option value="">Belum tahu / konsultasi</option></select></label>
+              <label class="form-field"><span>Pesan</span><textarea name="pesan" required minlength="10" placeholder="Sebutkan aplikasi, trafik, dan kebutuhan Anda."></textarea></label>
+              <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button class="btn btn-primary" type="submit">Kirim pertanyaan</button>
+              <p class="form-status" id="contact-status" role="status" aria-live="polite"></p>
+            </form>
+            <noscript>
+              <div class="noscript" style="margin-top:20px">
+                Form membutuhkan JavaScript. Kirim langsung ke <a href="https://t.me/seiiz_1" target="_blank" rel="noopener">Telegram</a>.
+              </div>
+            </noscript>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-inner" data-reveal>
+        <div>
+          <h2 id="cta-headline">Butuh spesifikasi lain?</h2>
+          <p id="cta-text">Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas.</p>
+        </div>
+        <a class="btn btn-primary" data-telegram id="cta-label" href="https://t.me/seiiz_1">Chat sekarang</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid" data-reveal>
+      <div class="footer-brand">
+        <a class="brand" href="index.html">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span data-site-name>RIZZ CELL</span>
+        </a>
+        <p class="footer-tagline" id="footer-tagline">Premium VPS, harga manusiawi.</p>
+        <p id="footer-note">Infrastruktur profesional untuk produksi, pengembangan, dan proyek personal.</p>
+      </div>
+      <div class="footer-links">
+        <p class="mono-label">Navigasi</p>
+        <a href="index.html">Beranda</a>
+        <a href="paket.html">Paket</a>
+        <a href="datacenter.html">Datacenter</a>
+        <a href="tentang.html">Tentang</a>
+        <a href="faq.html">FAQ</a>
+        <a href="kontak.html">Kontak</a>
+        <a href="admin/index.html">Admin</a>
+      </div>
+      <div class="footer-cta">
+        <p class="mono-label">Telegram</p>
+        <a class="btn btn-ghost" data-telegram data-telegram-label href="https://t.me/seiiz_1">Chat Telegram</a>
+        <p class="footer-small">Respons cepat untuk order, konfigurasi, dan dukungan.</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="year">2026</span> <span data-site-name>RIZZ CELL</span></span>
+      <span>Harga dalam IDR · Montréal, Canada</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/js/motion.js?v=3"></script>
+  <script src="assets/js/site.js?v=3"></script>
+</body>
+</html>
