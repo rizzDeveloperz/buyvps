@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rizzcellvps.vercel.app/sitemap.xml
