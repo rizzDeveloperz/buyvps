@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — RIZZ CELL</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <script>
+    (function () {
+      document.documentElement.classList.add("motion-ready");
+      window.__rizzMotionStarted = false;
+      window.__rizzMotionFallback = window.setTimeout(function () {
+        if (!window.__rizzMotionStarted) {
+          document.querySelectorAll("[data-reveal]").forEach(function (el) {
+            el.classList.add("is-visible");
+          });
+        }
+      }, 4000);
+    })();
+  </script>
+  <script src="../config.js"></script>
+</head>
+<body class="admin-body">
+  <div class="progress-bar" aria-hidden="true"></div>
+  <header class="admin-header">
+    <div class="container admin-header-inner">
+      <a class="brand" href="../index.html" aria-label="RIZZ CELL, kembali ke beranda">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>RIZZ CELL</span>
+        <span class="brand-sub">Console</span>
+      </a>
+      <div class="admin-header-actions">
+        <span class="admin-status" id="admin-status">Belum masuk</span>
+        <a class="btn btn-ghost btn-small" href="../index.html">Site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main container">
+    <section class="login-view" id="login-view">
+      <div class="login-card" data-reveal>
+        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Admin access</p>
+        <h1>Masuk<br><em>console.</em></h1>
+        <p class="login-desc">Kelola paket VPS dan setelan situs. Kredensial diverifikasi di sheet "Setelan", bukan di browser.</p>
+
+        <form id="login-form" novalidate>
+          <label class="form-field">
+            <span>Username</span>
+            <input id="username" name="username" type="text" autocomplete="username" required>
+          </label>
+          <label class="form-field">
+            <span>Password</span>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <p class="form-error" id="login-error" role="alert" hidden></p>
+          <button class="btn btn-primary btn-block" id="login-submit" type="submit">Masuk</button>
+        </form>
+
+        <p class="login-hint">Token disimpan di sessionStorage dan berumur 1 jam. Muat ulang halaman untuk keluar.</p>
+      </div>
+    </section>
+
+    <section class="admin-view" id="admin-view" hidden>
+      <div class="admin-toolbar" data-reveal>
+        <div>
+          <p class="mono-label">Session aktif</p>
+          <h2>Panel kendali</h2>
+        </div>
+        <div class="admin-toolbar-actions">
+          <span class="pill" id="session-state">Terhubung</span>
+          <button class="btn btn-ghost btn-small" id="logout-btn" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal>
+        <button class="tab is-active" id="tab-paket-btn" role="tab" aria-selected="true" aria-controls="tab-paket" data-tab="paket" type="button">Paket</button>
+        <button class="tab" id="tab-setelan-btn" role="tab" aria-selected="false" aria-controls="tab-setelan" data-tab="setelan" type="button">Setelan</button>
+      </div>
+
+      <div class="tab-panel" id="tab-paket" role="tabpanel" aria-labelledby="tab-paket-btn" data-reveal>
+        <div class="panel-head">
+          <h3>Paket VPS</h3>
+          <button class="btn btn-ghost btn-small" id="refresh-paket" type="button">Perbarui</button>
+        </div>
+        <p class="panel-hint">Edik langsung, lalu simpan baris. Fitur dipisahkan dengan pipe <code>|</code>. Harga disimpan tanpa simbol Rp.</p>
+        <div id="paket-list"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-setelan" role="tabpanel" aria-labelledby="tab-setelan-btn" data-reveal hidden>
+        <div class="panel-head">
+          <h3>Setelan situs</h3>
+          <button class="btn btn-ghost btn-small" id="refresh-setelan" type="button">Perbarui</button>
+        </div>
+        <p class="panel-hint">Nilai disimpan ke sheet "Setelan". Username/password admin tidak ditampilkan di sini.</p>
+        <form id="setelan-form" novalidate>
+          <div class="form-grid" id="setelan-form-fields"></div>
+          <div class="form-actions">
+            <button class="btn btn-primary" id="save-setelan" type="submit">Simpan setelan</button>
+            <span class="form-status" id="setelan-status" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="../assets/js/motion.js"></script>
+  <script src="../assets/js/admin.js"></script>
+</body>
+</html>
