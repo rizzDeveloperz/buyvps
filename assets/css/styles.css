@@ -990,6 +990,13 @@ h2 em {
   margin-top: 18px;
 }
 
+.footer-refresh {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 10px;
+}
+
 .footer-bottom {
   display: flex;
   justify-content: space-between;

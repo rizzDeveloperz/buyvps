@@ -67,6 +67,9 @@
     admin_password: ""
   };
 
+  var DATA_CACHE_KEY = "rizz_cell_site_cache_v1";
+  var DATA_CACHE_TTL = 15 * 60 * 1000;
+
   var APP = {
     page: PAGE,
     settings: Object.assign({}, DEFAULT_SETELAN),
@@ -923,6 +926,78 @@
     });
   }
 
+  function isValidSiteData_(data) {
+    return !!data
+      && !!data.setelan
+      && Array.isArray(data.paket)
+      && Array.isArray(data.kategori)
+      && Array.isArray(data.faq)
+      && Array.isArray(data.usecase)
+      && Array.isArray(data.halaman)
+      && data.halaman.some(function (page) { return page && page.slug === PAGE; });
+  }
+
+  function readSiteCache() {
+    try {
+      var raw = sessionStorage.getItem(DATA_CACHE_KEY);
+      if (!raw) return null;
+
+      var cached = JSON.parse(raw);
+      if (!cached || !cached.data || !cached.savedAt) return null;
+      if (Date.now() - Number(cached.savedAt) > DATA_CACHE_TTL) return null;
+      if (!isValidSiteData_(cached.data)) return null;
+
+      return cached.data;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSiteCache(data) {
+    try {
+      sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({
+        savedAt: Date.now(),
+        data: data
+      }));
+    } catch (error) {
+      // Penyimpanan cache bisa diblokir (privat mode/quota); situs tetap jalan.
+    }
+  }
+
+  function applySiteData_(data) {
+    APP.pages = asArray(data.halaman);
+    APP.page = PAGE;
+    APP.currentPage = findPage(APP.pages, PAGE);
+    if (!APP.currentPage) throw new Error("Halaman ini belum ada di data.");
+
+    APP.settings = Object.assign({}, DEFAULT_SETELAN, data.setelan || {});
+    APP.packages = asArray(data.paket);
+    APP.categories = asArray(data.kategori);
+    APP.faq = asArray(data.faq);
+    APP.usecases = asArray(data.usecase);
+    APP.filter = "all";
+
+    applySettings(APP.settings);
+    applyPage(APP.currentPage, APP.settings, data);
+    renderAll();
+  }
+
+  function bindRefreshData_() {
+    var footerBottom = document.querySelector(".footer-bottom");
+    if (!footerBottom) return;
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-ghost btn-small footer-refresh";
+    button.textContent = "Refresh data";
+    button.addEventListener("click", function () {
+      try { sessionStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
+      location.reload();
+    });
+
+    footerBottom.appendChild(button);
+  }
+
   function init() {
     APP.page = PAGE;
     APP.settings = Object.assign({}, DEFAULT_SETELAN);
@@ -933,23 +1008,27 @@
     APP.pages = [];
     APP.filter = "all";
 
+    // Navigasi berikutnya memakai data yang sudah dimuat, tanpa request ulang.
+    var cached = readSiteCache();
+    if (cached) {
+      try {
+        applySiteData_(cached);
+        bindRefreshData_();
+        clearGate();
+        document.documentElement.setAttribute("data-ready", "true");
+        window.__rizzSiteReady = true;
+        return;
+      } catch (error) {
+        // Cache rusak/incompatibel; lanjut ke fetch fresh.
+      }
+    }
+
     fetchSite()
       .then(function (data) {
-        APP.pages = asArray(data.halaman);
-        APP.page = PAGE;
-        APP.currentPage = findPage(APP.pages, PAGE);
-        if (!APP.currentPage) throw new Error("Halaman ini belum ada di data.");
-
-        APP.settings = Object.assign({}, DEFAULT_SETELAN, data.setelan || {});
-        APP.packages = asArray(data.paket);
-        APP.categories = asArray(data.kategori);
-        APP.faq = asArray(data.faq);
-        APP.usecases = asArray(data.usecase);
-        APP.filter = "all";
-
-        applySettings(APP.settings);
-        applyPage(APP.currentPage, APP.settings, data);
-        renderAll();
+        if (!isValidSiteData_(data)) throw new Error("Data situs tidak lengkap.");
+        writeSiteCache(data);
+        applySiteData_(data);
+        bindRefreshData_();
 
         clearGate();
         document.documentElement.setAttribute("data-ready", "true");
