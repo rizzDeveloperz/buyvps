@@ -1,4 +1,4 @@
-/* Blokir konten lama sampai data Google Sheet selesai dimuat. */
+
 html.site-loading body > * {
   visibility: hidden;
 }

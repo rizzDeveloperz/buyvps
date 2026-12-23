@@ -1,6 +1,4 @@
-/* RIZZ CELL — admin console
-   Data: Apps Script (list/update actions). Token stays in sessionStorage;
-   credentials are verified server-side against the Setelan sheet. */
+
 
 (function () {
   "use strict";
@@ -321,7 +319,7 @@
     return item;
   }
 
-  /* ------------------------------------------------------------------ Paket */
+
 
   function packagePanel() {
     var wrap = el("div", "admin-layout");
@@ -483,7 +481,7 @@
     }).catch(showError);
   }
 
-  /* ---------------------------------------------------------------- Kategori */
+
 
   function categoryPanel() {
     var wrap = el("div", "admin-layout");
@@ -604,7 +602,7 @@
     renderTab();
   }
 
-  /* ---------------------------------------------------------------- Halaman */
+
 
   function slugify(value) {
     return String(value || "")
@@ -743,7 +741,7 @@
     }).catch(showError);
   }
 
-  /* ------------------------------------------------------------------ FAQ */
+
 
   function faqPanel() {
     var wrap = el("div", "admin-layout");
@@ -849,7 +847,7 @@
     renderTab();
   }
 
-  /* -------------------------------------------------------------- Pengguna */
+
 
   function useCasePanel() {
     var wrap = el("div", "admin-layout");
@@ -955,7 +953,7 @@
     renderTab();
   }
 
-  /* ------------------------------------------------------------------ Pesan */
+
 
   function messagePanel() {
     var wrap = el("div");
@@ -993,7 +991,7 @@
     return wrap;
   }
 
-  /* ---------------------------------------------------------------- Setelan */
+
 
   function settingsPanel() {
     var wrap = el("div");

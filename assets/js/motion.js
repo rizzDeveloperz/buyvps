@@ -1,7 +1,4 @@
-/* RIZZ CELL — motion pass
-   Subtle scroll reveals + reading progress. No parallax, no fake live status.
-   Respects prefers-reduced-motion and never leaves content hidden if this
-   file fails to load (the inline fallback in each page reveals everything). */
+
 
 (function () {
   "use strict";
@@ -98,7 +95,6 @@
 
   document.querySelectorAll("[data-reveal]").forEach(observe);
 
-  // Admin package forms and other async-rendered nodes.
   new MutationObserver(function (mutations) {
     mutations.forEach(function (mutation) {
       mutation.addedNodes.forEach(scan);

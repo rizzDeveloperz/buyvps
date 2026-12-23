@@ -1,6 +1,6 @@
 {
-  "name": "RIZZ CELL — Premium VPS",
-  "short_name": "RIZZ CELL",
+  "name": "RIZZ VPS — Premium VPS",
+  "short_name": "RIZZ VPS",
   "description": "VPS premium di Montréal untuk website, API, bot, dan database.",
   "start_url": "./",
   "scope": "./",

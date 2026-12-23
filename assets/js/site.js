@@ -1,7 +1,4 @@
-/* RIZZ CELL — public data layer
-   Data: Apps Script (action=site). Static defaults keep the page usable
-   when the API is unavailable. No credentials in this file.
-   Pages: home, paket, datacenter, tentang, faq, kontak. */
+
 
 (function () {
   "use strict";
@@ -11,7 +8,7 @@
   var PAGE = document.body.getAttribute("data-page") || "home";
 
   var DEFAULT_SETELAN = {
-    site_name: "RIZZ CELL",
+    site_name: "RIZZ VPS",
     site_tagline: "Premium VPS, harga manusiawi.",
     telegram_url: DEFAULT_TELEGRAM,
     telegram_label: "Chat Telegram",
@@ -25,7 +22,7 @@
     faq_intro: "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket.",
     usecase_intro: "VPS yang sama, kebutuhan berbeda. Pilih kategori yang paling mendekati pekerjaan Anda.",
     datacenter_intro: "Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi.",
-    about_intro: "RIZZ CELL adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.",
+    about_intro: "RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.",
     about_story: "Dimulai dari keinginan sederhana: server yang cepat, jelas spesifikasinya, dan bisa dibeli tanpa proses berbelit. Sejak itu kami mempertahankan hal yang sama: konfigurasi benar, dukungan responsif, dan tanpa biaya tersembunyi.",
     about_values_json: JSON.stringify([
       { nama: "Spesifikasi jujur", deskripsi: "Yang tercantum adalah yang dikonfigurasi. Tanpa klaim umum tanpa dasar." },
@@ -59,7 +56,7 @@
     cta_headline: "Butuh spesifikasi lain?",
     cta_text: "Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas.",
     cta_label: "Chat sekarang",
-    seo_title: "RIZZ CELL — Premium VPS di Montréal",
+    seo_title: "RIZZ VPS — Premium VPS di Montréal",
     seo_description: "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection.",
     seo_og_image: "assets/img/og-default.png",
     seo_site_url: "https://rizzcellvps.vercel.app/",
@@ -174,7 +171,7 @@
   function canonicalUrl(slug) {
     var base = String((APP.settings.seo_site_url || window.location.origin)).replace(/\/+$/, "");
     if (slug === "home" || slug === "") return base + "/";
-    return base + "/" + encodeURIComponent(slug) + ".html";
+    return base + "/" + encodeURIComponent(slug);
   }
 
   function findPage(pages, slug) {
@@ -219,6 +216,9 @@
 
     document.querySelectorAll("[data-site-name]").forEach(function (node) {
       node.textContent = name;
+    });
+    document.querySelectorAll("[data-brand]").forEach(function (node) {
+      node.setAttribute("aria-label", name + ", kembali ke beranda");
     });
   }
 
@@ -960,7 +960,6 @@
         data: data
       }));
     } catch (error) {
-      // Penyimpanan cache bisa diblokir (privat mode/quota); situs tetap jalan.
     }
   }
 
@@ -1008,7 +1007,6 @@
     APP.pages = [];
     APP.filter = "all";
 
-    // Navigasi berikutnya memakai data yang sudah dimuat, tanpa request ulang.
     var cached = readSiteCache();
     if (cached) {
       try {
@@ -1019,7 +1017,6 @@
         window.__rizzSiteReady = true;
         return;
       } catch (error) {
-        // Cache rusak/incompatibel; lanjut ke fetch fresh.
       }
     }
 
@@ -1051,7 +1048,7 @@
       : (error && error.message ? error.message : "Gagal memuat data dari server.");
     if (window.__rizzGateError) window.__rizzGateError(message);
     else document.documentElement.setAttribute("data-error", "true");
-    console.warn("[RIZZ CELL] Gagal memuat data:", error);
+    console.warn("[RIZZ VPS] Gagal memuat data:", error);
   }
 
   window.__rizzApp = APP;

@@ -1,15 +1,4 @@
-/**
- * RIZZ CELL — Apps Script web app
- * ------------------------------------------------------------
- * Data: Google Spreadsheet (bound script).
- * Auto-setup: request pertama membuat sheet/header/defaults dan
- * kredensial admin acak (username rfn) bila kosong. Data lama
- * tidak ditimpa; hanya header yang hilang yang ditambahkan.
- *
- * Public: site, paket, kategori, faq, usecase, halaman
- * Admin: login + CRUD/pengelolaan paket, kategori, halaman, FAQ, pengguna
- * ------------------------------------------------------------
- */
+
 
 var SH_PAKET = "Paket";
 var SH_SETELAN = "Setelan";
@@ -43,9 +32,7 @@ var PUBLIC_SETELAN_DENYLIST = ["admin_username", "admin_password"];
 
 var DEFAULT_TELEGRAM = "https://t.me/seiiz_1";
 
-/* --------------------------------------------------------------------------
-   SEED DEFAULTS
-   -------------------------------------------------------------------------- */
+
 
 var SEED_PACKAGES = [
   [
@@ -82,10 +69,10 @@ var SEED_PAGES = [
     "home", "Beranda", "active",
     "Server Anda, siap dalam hitungan menit.",
     "VPS di Montréal dengan SSD enterprise, jalur 10 Gbps, dan DDoS protection — tanpa ribet, tanpa negosiasi panjang.",
-    "<p>RIZZ CELL menyediakan VPS untuk website, aplikasi, bot, dan proyek pengembangan. Semua paket berjalan di datacenter Montréal, Canada, dengan dukungan tiket 24/7.</p>",
-    "RIZZ CELL — Premium VPS di Montréal",
+    "<p>RIZZ VPS menyediakan VPS untuk website, aplikasi, bot, dan proyek pengembangan. Semua paket berjalan di datacenter Montréal, Canada, dengan dukungan tiket 24/7.</p>",
+    "RIZZ VPS — Premium VPS di Montréal",
     "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, dengan jaringan 10 Gbps dan DDoS protection.",
-    "RIZZ CELL — Premium VPS",
+    "RIZZ VPS — Premium VPS",
     "VPS premium di Montréal untuk website, API, bot, dan database.",
     1, true
   ],
@@ -94,10 +81,10 @@ var SEED_PAGES = [
     "Pilih konfigurasi yang pas.",
     "RAM, vCPU, dan storage menentukan kerja server. Mulai dari yang ringan, naikkan saat kebutuhan meningkat.",
     "<p>Paket dapat dikombinasikan dengan layanan tambahan melalui konsultasi. Ketersediaan dan konfigurasi final dikonfirmasi sebelum order.</p>",
-    "Paket VPS — RIZZ CELL",
-    "Bandingkan paket VPS RIZZ CELL: RAM, vCPU, NVMe, jaringan 10 Gbps, dan DDoS protection untuk website, API, dan aplikasi.",
-    "Paket VPS — RIZZ CELL",
-    "Bandikan paket VPS RIZZ CELL untuk website, API, dan aplikasi.",
+    "Paket VPS — RIZZ VPS",
+    "Bandingkan paket VPS RIZZ VPS: RAM, vCPU, NVMe, jaringan 10 Gbps, dan DDoS protection untuk website, API, dan aplikasi.",
+    "Paket VPS — RIZZ VPS",
+    "Bandikan paket VPS RIZZ VPS untuk website, API, dan aplikasi.",
     2, true
   ],
   [
@@ -105,21 +92,21 @@ var SEED_PAGES = [
     "Datacenter Montréal, Canada.",
     "Lokasi dipilih untuk jalur jaringan premium, latensi wajar, dan infrastruktur enterprise.",
     "<p>Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi.</p>",
-    "Datacenter Montréal, Canada — RIZZ CELL",
+    "Datacenter Montréal, Canada — RIZZ VPS",
     "Infrastruktur VPS di Montréal, Canada: datacenter, jaringan 10 Gbps, NVMe enterprise, dan proteksi DDoS.",
-    "Datacenter Montréal — RIZZ CELL",
+    "Datacenter Montréal — RIZZ VPS",
     "Infrastruktur VPS di Montréal, Canada.",
     3, true
   ],
   [
     "tentang", "Tentang", "active",
-    "Tentang RIZZ CELL.",
+    "Tentang RIZZ VPS.",
     "Kami terjaga praktis: spesifikasi jelas, proses order sederhana, dan dukungan yang bisa dihubungi.",
-    "<p>RIZZ CELL adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.</p>",
-    "Tentang RIZZ CELL — Premium VPS",
-    "Tentang RIZZ CELL: layanan VPS Montréal untuk website, aplikasi, dan pengembangan dengan dukungan 24/7.",
-    "Tentang RIZZ CELL",
-    "Tentang layanan VPS RIZZ CELL.",
+    "<p>RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.</p>",
+    "Tentang RIZZ VPS — Premium VPS",
+    "Tentang RIZZ VPS: layanan VPS Montréal untuk website, aplikasi, dan pengembangan dengan dukungan 24/7.",
+    "Tentang RIZZ VPS",
+    "Tentang layanan VPS RIZZ VPS.",
     4, true
   ],
   [
@@ -127,10 +114,10 @@ var SEED_PAGES = [
     "Pertanyaan yang sering muncul.",
     "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket.",
     "<p>Belum menemukan jawabannya? Kirim pertanyaan melalui Telegram; tim akan membantu.</p>",
-    "FAQ — RIZZ CELL",
-    "Pertanyaan umum tentang VPS RIZZ CELL: pembayaran, aktivasi, datacenter Montréal, paket, dan dukungan 24/7.",
-    "FAQ — RIZZ CELL",
-    "Pertanyaan umum tentang VPS RIZZ CELL.",
+    "FAQ — RIZZ VPS",
+    "Pertanyaan umum tentang VPS RIZZ VPS: pembayaran, aktivasi, datacenter Montréal, paket, dan dukungan 24/7.",
+    "FAQ — RIZZ VPS",
+    "Pertanyaan umum tentang VPS RIZZ VPS.",
     5, true
   ],
   [
@@ -138,10 +125,10 @@ var SEED_PAGES = [
     "Bicara dengan kami.",
     "Sampaikan kebutuhan Anda; kami bantu pilih paket dan konfigurasi yang pas.",
     "<p>Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertakan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.</p>",
-    "Kontak — RIZZ CELL",
-    "Kontak RIZZ CELL untuk konsultasi VPS, order, dan dukungan melalui Telegram.",
-    "Kontak — RIZZ CELL",
-    "Kontak RIZZ CELL untuk konsultasi VPS dan dukungan.",
+    "Kontak — RIZZ VPS",
+    "Kontak RIZZ VPS untuk konsultasi VPS, order, dan dukungan melalui Telegram.",
+    "Kontak — RIZZ VPS",
+    "Kontak RIZZ VPS untuk konsultasi VPS dan dukungan.",
     6, true
   ]
 ];
@@ -165,7 +152,7 @@ var SEED_USECASES = [
 ];
 
 var SEED_SETELAN = [
-  ["site_name", "RIZZ CELL"],
+  ["site_name", "RIZZ VPS"],
   ["site_tagline", "Premium VPS, harga manusiawi."],
   ["telegram_url", DEFAULT_TELEGRAM],
   ["telegram_label", "Chat Telegram"],
@@ -180,7 +167,7 @@ var SEED_SETELAN = [
   ["faq_intro", "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket."],
   ["usecase_intro", "VPS yang sama, kebutuhan berbeda. Pilih kategori yang paling mendekati pekerjaan Anda."],
   ["datacenter_intro", "Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi."],
-  ["about_intro", "RIZZ CELL adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit."],
+  ["about_intro", "RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit."],
   ["about_story", "Dimulai dari keinginan sederhana: server yang cepat, jelas spesifikasinya, dan bisa dibeli tanpa proses berbelit. Sejak itu kami mempertahankan hal yang sama: konfigurasi benar, dukungan responsif, dan tanpa biaya tersembunyi."],
   ["about_values_json", JSON.stringify([
     { nama: "Spesifikasi jujur", deskripsi: "Yang tercantum adalah yang dikonfigurasi. Tanpa klaim umum tanpa dasar." },
@@ -214,7 +201,7 @@ var SEED_SETELAN = [
   ["cta_headline", "Butuh spesifikasi lain?"],
   ["cta_text", "Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas."],
   ["cta_label", "Chat sekarang"],
-  ["seo_title", "RIZZ CELL — Premium VPS di Montréal"],
+  ["seo_title", "RIZZ VPS — Premium VPS di Montréal"],
   ["seo_description", "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection."],
   ["seo_og_image", "assets/img/og-default.png"],
   ["seo_site_url", "https://rizzcellvps.vercel.app/"],
@@ -224,9 +211,7 @@ var SEED_SETELAN = [
   ["admin_password", ""]
 ];
 
-/* --------------------------------------------------------------------------
-   ENTRY POINTS
-   -------------------------------------------------------------------------- */
+
 
 function doGet(e) {
   try {
@@ -320,9 +305,7 @@ function doPost(e) {
   }
 }
 
-/* --------------------------------------------------------------------------
-   AUTO-SETUP
-   -------------------------------------------------------------------------- */
+
 
 function ensureSheets_() {
   var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -466,9 +449,7 @@ function updateSheetObject_(sheet, object, values) {
   });
 }
 
-/* --------------------------------------------------------------------------
-   SEED
-   -------------------------------------------------------------------------- */
+
 
 function seedSettings_(sheet) {
   if (sheet.getLastRow() > 1) return;
@@ -537,7 +518,7 @@ function ensureAdminCredentials_(setelanSheet) {
   }
   if (changed) {
     console.log(
-      "RIZZ CELL SETUP: kredensial admin dibuat otomatis. Username: %s | Password: %s. Simpan, lalu ganti setelah login.",
+      "RIZZ VPS SETUP: kredensial admin dibuat otomatis. Username: %s | Password: %s. Simpan, lalu ganti setelah login.",
       username,
       password
     );
@@ -549,9 +530,7 @@ function generatePassword_(length) {
   return ("!" + uuid + Math.random().toString(36).slice(2)).slice(0, length);
 }
 
-/* --------------------------------------------------------------------------
-   READ / MAPPER
-   -------------------------------------------------------------------------- */
+
 
 function getSettingsMap_() {
   var sheet = getSheet_(SH_SETELAN);
@@ -764,9 +743,7 @@ function allMessages_() {
   }).reverse();
 }
 
-/* --------------------------------------------------------------------------
-   MUTASI ADMIN
-   -------------------------------------------------------------------------- */
+
 
 function createPaket_(payload) {
   var sheet = getSheet_(SH_PAKET);
@@ -1232,9 +1209,7 @@ function setSettingValue_(sheet, key, value) {
   return true;
 }
 
-/* --------------------------------------------------------------------------
-   AUTH
-   -------------------------------------------------------------------------- */
+
 
 function handleLogin_(payload) {
   var username = String(payload.username || "").trim();
@@ -1341,9 +1316,7 @@ function handleLogPesan_(payload) {
   return { ok: true, data: { accepted: true } };
 }
 
-/* --------------------------------------------------------------------------
-   UTIL
-   -------------------------------------------------------------------------- */
+
 
 function parsePayload_(e) {
   var raw = "";

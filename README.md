@@ -1,6 +1,6 @@
-# RIZZ CELL — Premium VPS
+# RIZZ VPS — Premium VPS
 
-Landing page + admin panel untuk **RIZZ CELL**, deploy statis ke GitHub → Vercel, dengan data VPS dan setelan situs disimpan di Google Spreadsheet dan dibaca lewat Google Apps Script Web App.
+Landing page + admin panel untuk **RIZZ VPS**, deploy statis ke GitHub → Vercel, dengan data VPS dan setelan situs disimpan di Google Spreadsheet dan dibaca lewat Google Apps Script Web App.
 
 - Situs: `index.html` (statis, tanpa build)
 - Admin: `/admin`
@@ -43,7 +43,7 @@ Tidak ada build step. Semua file di root/`admin/` langsung bisa dilayani Vercel.
 
 ## 3. Siapkan Google Spreadsheet (boleh dikosongkan)
 
-1. Buat Spreadsheet baru: **RIZZ CELL VPS**.
+1. Buat Spreadsheet baru: **RIZZ VPS VPS**.
 2. **Tidak perlu membuat sheet atau header manual.** Setiap request pertama (`?action=site` atau login admin) memicu auto-setup di `Code.gs`:
    - membuat sheet `Paket`, `Setelan`, `Pesan` kalau belum ada;
    - menambahkan kolom header yang hilang di baris 1;
@@ -79,7 +79,7 @@ Catatan:
 
 | key | value |
 |---|---|
-| `site_name` | `RIZZ CELL` |
+| `site_name` | `RIZZ VPS` |
 | `site_tagline` | `Premium VPS, harga manusiawi.` |
 | `telegram_url` | `https://t.me/seiiz_1` |
 | `telegram_label` | `Chat Telegram` |
@@ -107,7 +107,7 @@ Aturan:
 4. Klik **Deploy > New deployment**.
 5. Klik ikon pengaturan (kode deployment):
    - **Type**: Web app
-   - **Description**: `RIZZ CELL API`
+   - **Description**: `RIZZ VPS API`
    - **Execute as**: `Me`
    - **Who has access**: `Anyone` (even anonymous)
 6. **Deploy**, lalu izinkan permission yang diminta.
@@ -161,7 +161,7 @@ Catatan:
 cd rizzcell-vps
 git init
 git add .
-git commit -m "Initial RIZZ CELL site"
+git commit -m "Initial RIZZ VPS site"
 git branch -M main
 git remote add origin https://github.com/<username>/<repo>.git
 git push -u origin main
@@ -269,7 +269,7 @@ Jika `APPS_SCRIPT_URL` belum diisi, admin menampilkan error konfigurasi — situ
 | Admin: "Token tidak valid atau kedaluwarsa" | Login ulang (token 1 jam). |
 | "Sheet 'Paket' tidak ditemukan" | Nama sheet harus persis `Paket` (huruf besar/kecil sheet di Google Sheets signifikan untuk `getSheetByName`). Dengan auto-setup, sheet biasanya dibuat otomatis; kalau tetap error, cek izin script/spreadsheet dan **Executions**. |
 | Auto-setup tidak jalan / sheet tetap kosong | Pastikan script terikat (bukan standalone), punya izin baca/tulis spreadsheet, dan lihat **Executions** untuk error. Request pertama bisa memakan beberapa detik untuk membuat sheet. |
-| Kredensial admin acak | Cari log `RIZZ CELL SETUP: kredensial admin dibuat otomatis` di **Executions**; username default `rfn`. Ganti password setelah login pertama. |
+| Kredensial admin acak | Cari log `RIZZ VPS SETUP: kredensial admin dibuat otomatis` di **Executions**; username default `rfn`. Ganti password setelah login pertama. |
 | Konten tampak tertahan saat scroll | Pastikan `motion.js` dimuat (Network tab) dan JS aktif; fallback inline membuka semua konten setelah 4 detik. Cek juga `prefers-reduced-motion` tidak teraktivasi secara tak sengaja. |
 | Perubahan tidak muncul di situs | Unload/hard reload; pastikan Code.gs di-deploy sebagai **New version**; cek URL `/exec` masih deployment yang sama. |
 | CORS/preflight error | Pastikan request POST memakai `text/plain` (frontend sudah). Jangan tambah header `Content-Type: application/json` manual. |
