@@ -67,188 +67,14 @@
     admin_password: ""
   };
 
-  var DEFAULT_CATEGORIES = [
-    { id: "umum", nama: "Umum", slug: "umum", urutan: 1, aktif: true },
-    { id: "developer", nama: "Developer", slug: "developer", urutan: 2, aktif: true },
-    { id: "kreatif", nama: "Kreatif", slug: "kreatif", urutan: 3, aktif: true }
-  ];
-
-  var DEFAULT_PACKAGES = [
-    {
-      id: "beginner",
-      nama: "Beginner",
-      harga: "40000",
-      badge: "",
-      fitur: [
-        "2 GB DDR4 ECC RAM",
-        "1 AMD EPYC 7551 or 7551P vCPU",
-        "20 GB Enterprise NVMe SSD",
-        "10 Gbps Premium Network",
-        "Unmetered Bandwidth (Fair Usage)",
-        "IPv4 Public",
-        "Montréal, Canada Datacenter",
-        "Enterprise DDoS Protection",
-        "24/7 Ticket Support"
-      ],
-      urutan: 1,
-      aktif: true,
-      kategori: { id: "umum", nama: "Umum", slug: "umum" },
-      cocok_for: ["website & blog", "api & backend", "lab & belajar"],
-      deskripsi: "Site blog, landing page, atau proyek pribadi yang perlu cepat dan ramah biaya.",
-      vcpu: "1",
-      ram: "2 GB",
-      storage: "20 GB",
-      network: "10 Gbps"
-    },
-    {
-      id: "medium",
-      nama: "Medium",
-      harga: "60000",
-      badge: "PALING LENGKAP",
-      fitur: [
-        "4 GB DDR4 ECC RAM",
-        "2 AMD EPYC 7551 or 7551P vCPU",
-        "40 GB Enterprise NVMe SSD",
-        "10 Gbps Premium Network",
-        "Unmetered Bandwidth (Fair Usage)",
-        "IPv4 Public",
-        "Montréal, Canada Datacenter",
-        "Enterprise DDoS Protection",
-        "24/7 Ticket Support"
-      ],
-      urutan: 2,
-      aktif: true,
-      kategori: { id: "developer", nama: "Developer", slug: "developer" },
-      cocok_for: ["api & backend", "bot & otomasi", "database"],
-      deskripsi: "API, backend, bot, dan aplikasi kecil yang butuh headroom untuk tumbuh.",
-      vcpu: "2",
-      ram: "4 GB",
-      storage: "40 GB",
-      network: "10 Gbps"
-    },
-    {
-      id: "developer",
-      nama: "Developer",
-      harga: "75000",
-      badge: "",
-      fitur: [
-        "8 GB DDR4 ECC RAM",
-        "4 AMD EPYC 7551 or 7551P vCPU",
-        "80 GB Enterprise NVMe SSD",
-        "10 Gbps Premium Network",
-        "Unmetered Bandwidth (Fair Usage)",
-        "IPv4 Public",
-        "Montréal, Canada Datacenter",
-        "Enterprise DDoS Protection",
-        "24/7 Ticket Support"
-      ],
-      urutan: 3,
-      aktif: true,
-      kategori: { id: "developer", nama: "Developer", slug: "developer" },
-      cocok_for: ["database", "api & backend", "bot & otomasi"],
-      deskripsi: "Kontainer, database, dan layanan dev yang masih butuh RAM dan storage.",
-      vcpu: "4",
-      ram: "8 GB",
-      storage: "80 GB",
-      network: "10 Gbps"
-    }
-  ];
-
-  var DEFAULT_FAQ = [
-    { q: "Apakah VPS aktif setelah pembayaran?", a: "Setelah pembayaran dan konfirmasi selesai, tim akan mengirim detail akses ke Telegram. Konfigurasi awal bisa diminta saat order.", urutan: 1, aktif: true },
-    { q: "Metode pembayaran apa yang diterima?", a: "Transfer bank, e-wallet, dan kripto. Detail pembayaran dikirim setelah Anda konsultasi melalui Telegram.", urutan: 2, aktif: true },
-    { q: "Apakah bisa pilih datacenter lain?", a: "Paket standar menggunakan datacenter Montréal, Canada. Permintaan lokasi lain dikonsultasikan dulu karena ketersediaan tidak selalu pasti.", urutan: 3, aktif: true },
-    { q: "Apakah paket bisa diubah atau dinaikkan?", a: "Bisa. Sebutkan kebutuhan Anda saat konsultasi; perubahan konfigurasi ditinjau berdasarkan ketersediaan sumber daya.", urutan: 4, aktif: true },
-    { q: "Apa yang termasuk dukungan?", a: "Semua paket meliputi jalur tiket 24/7. Responsivitas bergantung pada antrean dan kepentingan tiket.", urutan: 5, aktif: true },
-    { q: "Apakah cocok untuk aplikasi produksi?", a: "Untuk aplikasi kecil dan proses dengan lalu lintas wajar, paket ini bisa menjadi titik awal. Untuk beban besar atau kebutuhan SLA khusus, konsultasikan dulu.", urutan: 6, aktif: true }
-  ];
-
-  var DEFAULT_USECASES = [
-    { id: "use-1", nama: "Website & blog", deskripsi: "Situs statis, blog, atau landing page yang perlu cepat dan ramah biaya.", urutan: 1, aktif: true },
-    { id: "use-2", nama: "API & backend", deskripsi: "REST/JSON, proxy, dan layanan backend untuk produksi kecil.", urutan: 2, aktif: true },
-    { id: "use-3", nama: "Bot & otomasi", deskripsi: "Telegram bot, script otomasi, dan pekerjaan berkala.", urutan: 3, aktif: true },
-    { id: "use-4", nama: "Database", deskripsi: "PostgreSQL/MySQL untuk aplikasi dan laporan.", urutan: 4, aktif: true },
-    { id: "use-5", nama: "Media & creative", deskripsi: "Situs kreatif, demo, dan proses rendering ringan.", urutan: 5, aktif: true },
-    { id: "use-6", nama: "Lab & belajar", deskripsi: "Eksperimen, sandbox, dan projek belajar.", urutan: 6, aktif: true }
-  ];
-
-  var DEFAULT_PAGES = {
-    home: {
-      slug: "home", nama: "Beranda", status: "active",
-      hero_headline: "Server Anda, siap dalam hitungan menit.",
-      hero_subheadline: "VPS di Montréal dengan SSD enterprise, jalur 10 Gbps, dan DDoS protection — tanpa ribet, tanpa negosiasi panjang.",
-      body_html: "",
-      meta_title: "RIZZ CELL — Premium VPS di Montréal",
-      meta_description: "VPS premium di Montréal untuk website, API, bot, dan database.",
-      seo_title: "RIZZ CELL — Premium VPS di Montréal",
-      seo_description: "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection.",
-      urutan: 1, aktif: true
-    },
-    paket: {
-      slug: "paket", nama: "Paket", status: "active",
-      hero_headline: "Pilih konfigurasi yang pas.",
-      hero_subheadline: "RAM, vCPU, dan storage menentukan kerja server. Mulai dari yang ringan, naikkan saat kebutuhan meningkat.",
-      body_html: "<p>Paket dapat dikombinasikan dengan layanan tambahan melalui konsultasi. Ketersediaan dan konfigurasi final dikonfirmasi sebelum order.</p>",
-      meta_title: "Paket VPS — RIZZ CELL",
-      meta_description: "Bandingkan paket VPS RIZZ CELL: RAM, vCPU, NVMe, jaringan 10 Gbps, dan DDoS protection.",
-      seo_title: "Paket VPS — RIZZ CELL",
-      seo_description: "Bandikan paket VPS RIZZ CELL untuk website, API, dan aplikasi.",
-      urutan: 2, aktif: true
-    },
-    datacenter: {
-      slug: "datacenter", nama: "Datacenter", status: "active",
-      hero_headline: "Datacenter Montréal, Canada.",
-      hero_subheadline: "Lokasi dipilih untuk jalur jaringan premium, latensi wajar, dan infrastruktur enterprise.",
-      body_html: "<p>Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi.</p>",
-      meta_title: "Datacenter Montréal, Canada — RIZZ CELL",
-      meta_description: "Infrastruktur VPS di Montréal, Canada: datacenter, jaringan 10 Gbps, NVMe enterprise, dan proteksi DDoS.",
-      seo_title: "Datacenter Montréal — RIZZ CELL",
-      seo_description: "Infrastruktur VPS di Montréal, Canada.",
-      urutan: 3, aktif: true
-    },
-    tentang: {
-      slug: "tentang", nama: "Tentang", status: "active",
-      hero_headline: "Tentang RIZZ CELL.",
-      hero_subheadline: "Kami terjaga praktis: spesifikasi jelas, proses order sederhana, dan dukungan yang bisa dihubungi.",
-      body_html: "<p>RIZZ CELL adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.</p>",
-      meta_title: "Tentang RIZZ CELL — Premium VPS",
-      meta_description: "Tentang RIZZ CELL: layanan VPS Montréal untuk website, aplikasi, dan pengembangan dengan dukungan 24/7.",
-      seo_title: "Tentang RIZZ CELL",
-      seo_description: "Tentang layanan VPS RIZZ CELL.",
-      urutan: 4, aktif: true
-    },
-    faq: {
-      slug: "faq", nama: "FAQ", status: "active",
-      hero_headline: "Pertanyaan yang sering muncul.",
-      hero_subheadline: "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket.",
-      body_html: "<p>Belum menemukan jawabannya? Kirim pertanyaan melalui Telegram; tim akan membantu.</p>",
-      meta_title: "FAQ — RIZZ CELL",
-      meta_description: "Pertanyaan umum tentang VPS RIZZ CELL: pembayaran, aktivasi, datacenter Montréal, paket, dan dukungan 24/7.",
-      seo_title: "FAQ — RIZZ CELL",
-      seo_description: "Pertanyaan umum tentang VPS RIZZ CELL.",
-      urutan: 5, aktif: true
-    },
-    kontak: {
-      slug: "kontak", nama: "Kontak", status: "active",
-      hero_headline: "Bicara dengan kami.",
-      hero_subheadline: "Sampaikan kebutuhan Anda; kami bantu pilih paket dan konfigurasi yang pas.",
-      body_html: "<p>Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertakan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.</p>",
-      meta_title: "Kontak — RIZZ CELL",
-      meta_description: "Kontak RIZZ CELL untuk konsultasi VPS, order, dan dukungan melalui Telegram.",
-      seo_title: "Kontak — RIZZ CELL",
-      seo_description: "Kontak RIZZ CELL untuk konsultasi VPS dan dukungan.",
-      urutan: 6, aktif: true
-    }
-  };
-
   var APP = {
     page: PAGE,
     settings: Object.assign({}, DEFAULT_SETELAN),
-    packages: DEFAULT_PACKAGES.slice(),
-    categories: DEFAULT_CATEGORIES.slice(),
-    faq: DEFAULT_FAQ.slice(),
-    usecases: DEFAULT_USECASES.slice(),
-    pages: Object.keys(DEFAULT_PAGES).map(function (key) { return DEFAULT_PAGES[key]; }),
+    packages: [],
+    categories: [],
+    faq: [],
+    usecases: [],
+    pages: [],
     filter: "all"
   };
 
@@ -394,7 +220,8 @@
   }
 
   function applyPage(page, settings, data) {
-    var current = page || APP.pages.find(function (item) { return item.slug === APP.page; }) || DEFAULT_PAGES[APP.page] || DEFAULT_PAGES.home;
+    var current = page || APP.pages.find(function (item) { return item.slug === APP.page; }) || null;
+    if (!current) throw new Error("Halaman untuk halaman ini tidak ditemukan di data.");
     var isHome = APP.page === "home";
     var siteName = (settings && settings.site_name) || DEFAULT_SETELAN.site_name;
 
@@ -1077,55 +904,75 @@
       return Promise.reject(new Error("APPS_SCRIPT_URL kosong di config.js"));
     }
 
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 20000);
+
     return fetch(url + "?action=site", {
       method: "GET",
       headers: { Accept: "application/json" },
-      cache: "no-store"
+      cache: "no-store",
+      signal: controller.signal
     }).then(function (response) {
       if (!response.ok) throw new Error("HTTP " + response.status);
       return response.json();
     }).then(function (json) {
       if (!json || json.ok !== true) throw new Error((json && json.error) || "Respons tidak valid");
       return json.data || {};
+    }).finally(function () {
+      clearTimeout(timer);
     });
   }
 
   function init() {
-    APP.settings = Object.assign({}, DEFAULT_SETELAN);
     APP.page = PAGE;
-    APP.currentPage = findPage(APP.pages, PAGE) || DEFAULT_PAGES[PAGE] || DEFAULT_PAGES.home;
-    APP.packages = DEFAULT_PACKAGES.slice();
-    APP.categories = DEFAULT_CATEGORIES.slice();
-    APP.faq = DEFAULT_FAQ.slice();
-    APP.usecases = DEFAULT_USECASES.slice();
+    APP.settings = Object.assign({}, DEFAULT_SETELAN);
+    APP.packages = [];
+    APP.categories = [];
+    APP.faq = [];
+    APP.usecases = [];
+    APP.pages = [];
+    APP.filter = "all";
 
-    applySettings(APP.settings);
-    applyPage(APP.currentPage, APP.settings, { paket: APP.packages, faq: APP.faq });
-    renderAll();
+    fetchSite()
+      .then(function (data) {
+        APP.pages = asArray(data.halaman);
+        APP.page = PAGE;
+        APP.currentPage = findPage(APP.pages, PAGE);
+        if (!APP.currentPage) throw new Error("Halaman ini belum ada di data.");
 
-    fetchSite().then(function (data) {
-      APP.pages = asArray(data.halaman);
-      APP.page = PAGE;
-      APP.currentPage = findPage(APP.pages, PAGE) || DEFAULT_PAGES[PAGE] || DEFAULT_PAGES.home;
-      APP.settings = Object.assign({}, DEFAULT_SETELAN, data.setelan || {});
-      APP.packages = asArray(data.paket);
-      APP.categories = asArray(data.kategori);
-      APP.faq = asArray(data.faq);
-      APP.usecases = asArray(data.usecase);
-      APP.filter = "all";
+        APP.settings = Object.assign({}, DEFAULT_SETELAN, data.setelan || {});
+        APP.packages = asArray(data.paket);
+        APP.categories = asArray(data.kategori);
+        APP.faq = asArray(data.faq);
+        APP.usecases = asArray(data.usecase);
+        APP.filter = "all";
 
-      applySettings(APP.settings);
-      applyPage(APP.currentPage, APP.settings, data);
-      renderAll();
+        applySettings(APP.settings);
+        applyPage(APP.currentPage, APP.settings, data);
+        renderAll();
 
-      document.documentElement.setAttribute("data-ready", "true");
-      window.__rizzSiteReady = true;
-    }).catch(function (error) {
-      document.documentElement.setAttribute("data-fallback", "true");
-      document.documentElement.setAttribute("data-ready", "true");
-      window.__rizzSiteReady = true;
-      console.warn("[RIZZ CELL] Data dari Apps Script tidak tersedia; menampilkan default.", error);
-    });
+        clearGate();
+        document.documentElement.setAttribute("data-ready", "true");
+        window.__rizzSiteReady = true;
+      })
+      .catch(function (error) {
+        showGateError(error);
+      });
+  }
+
+  function clearGate() {
+    clearTimeout(window.__rizzGateTimer);
+    if (window.__rizzGateReady) window.__rizzGateReady();
+  }
+
+  function showGateError(error) {
+    clearTimeout(window.__rizzGateTimer);
+    var message = error && error.name === "AbortError"
+      ? "Timeout membuka data. Periksa koneksi lalu coba lagi."
+      : (error && error.message ? error.message : "Gagal memuat data dari server.");
+    if (window.__rizzGateError) window.__rizzGateError(message);
+    else document.documentElement.setAttribute("data-error", "true");
+    console.warn("[RIZZ CELL] Gagal memuat data:", error);
   }
 
   window.__rizzApp = APP;

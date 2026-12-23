@@ -42,6 +42,34 @@
     })();
   </script>
   <script src="config.js"></script>
+  <link rel="stylesheet" href="assets/css/gate.css">
+  <script>
+    (function () {
+      document.documentElement.classList.add("site-loading");
+      var gate = document.createElement("div");
+      gate.id = "site-gate";
+      gate.setAttribute("role", "status");
+      gate.innerHTML = '<div class="site-gate-card"><div class="site-gate-spinner" aria-hidden="true"></div><p>Memuat data...</p></div>';
+      document.documentElement.appendChild(gate);
+      window.__rizzGateReady = function () {
+        clearTimeout(window.__rizzGateTimer);
+        gate.hidden = true;
+        document.documentElement.classList.remove("site-loading");
+        document.documentElement.setAttribute("data-ready", "true");
+      };
+      window.__rizzGateError = function (message) {
+        clearTimeout(window.__rizzGateTimer);
+        gate.classList.add("is-error");
+        gate.innerHTML = '<div class="site-gate-card"><h1>Data belum dimuat</h1><p>' + (message || "Coba lagi.") + '</p><button class="btn btn-primary" type="button" onclick="location.reload()">Coba lagi</button></div>';
+        document.documentElement.classList.remove("site-loading");
+        document.documentElement.setAttribute("data-error", "true");
+      };
+      window.__rizzGateTimer = setTimeout(function () {
+        window.__rizzGateError("Timeout membuka data. Periksa koneksi atau coba lagi.");
+      }, 20000);
+    })();
+  </script>
+
 </head>
 <body data-page="kontak">
   <a class="skip-link" href="#main">Lewati ke konten</a>

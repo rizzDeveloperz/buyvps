@@ -1,0 +1,59 @@
+/* Blokir konten lama sampai data Google Sheet selesai dimuat. */
+html.site-loading body > * {
+  visibility: hidden;
+}
+
+#site-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #0a0a0b;
+  color: #f5f2ea;
+}
+
+#site-gate[hidden] {
+  display: none;
+}
+
+.site-gate-card {
+  width: min(420px, 100%);
+  text-align: center;
+}
+
+.site-gate-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 18px;
+  border: 3px solid rgba(245, 242, 234, 0.2);
+  border-top-color: #f5f2ea;
+  border-radius: 50%;
+  animation: site-gate-spin 0.8s linear infinite;
+}
+
+#site-gate.is-error .site-gate-spinner {
+  display: none;
+}
+
+#site-gate.is-error .site-gate-card h1 {
+  margin: 0 0 10px;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 34px;
+  line-height: 1.05;
+}
+
+#site-gate.is-error .site-gate-card p {
+  margin: 0 0 20px;
+  color: rgba(245, 242, 234, 0.72);
+  line-height: 1.6;
+}
+
+@keyframes site-gate-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-gate-spinner { animation: none; }
+}
