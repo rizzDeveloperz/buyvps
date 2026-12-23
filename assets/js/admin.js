@@ -69,6 +69,13 @@
       ]
     },
     {
+      title: "Akses admin",
+      fields: [
+        { key: "admin_username", label: "Username admin" },
+        { key: "admin_password", label: "Password admin", type: "password" }
+      ]
+    },
+    {
       title: "Data terstruktur (JSON)",
       hint: "Simpan JSON array yang valid. Sisanya akan ditolak bila gagal parse.",
       fields: [
@@ -93,6 +100,7 @@
     editingPackageId: null,
     editingCategoryId: null,
     editingPageSlug: null,
+    newPage: false,
     editingFaqId: null,
     editingUseCaseId: null,
     loaded: false
@@ -598,16 +606,30 @@
 
   /* ---------------------------------------------------------------- Halaman */
 
+  function slugify(value) {
+    return String(value || "")
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
   function pagePanel() {
     var wrap = el("div");
 
     var picker = el("div", "page-picker");
+    picker.appendChild(button("Tambah halaman", "btn btn-primary btn-small", function () {
+      state.newPage = true;
+      state.editingPageSlug = null;
+      renderTab();
+    }));
     if (!state.pages.length) {
       picker.appendChild(emptyState("Belum ada halaman."));
     } else {
       state.pages.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
           picker.appendChild(button(item.nama, "btn btn-ghost btn-small", function () {
+            state.newPage = false;
             state.editingPageSlug = item.slug;
             renderTab();
           }));
@@ -615,12 +637,20 @@
     }
     wrap.appendChild(picker);
 
-    var selected = state.pages.filter(function (item) { return item.slug === state.editingPageSlug; })[0] || state.pages[0] || null;
+    var selected = state.newPage ? null : (state.pages.filter(function (item) { return item.slug === state.editingPageSlug; })[0] || state.pages[0] || null);
     var editor = el("div", "admin-editor");
+
     if (selected) {
-      editor.appendChild(pageForm(selected));
+      editor.appendChild(pageForm(selected, false));
+      editor.appendChild(button("Hapus halaman", "btn btn-danger btn-small", function () {
+        deletePage(selected.slug);
+      }));
       editor.appendChild(el("p", "panel-hint",
         "Slug tidak diubah agar URL dan tautan tetap stabil. Halaman tetap muncul di navigasi sesuai daftar halaman ini."));
+    } else if (state.newPage) {
+      editor.appendChild(pageForm(null, true));
+      editor.appendChild(el("p", "panel-hint",
+        "Slug dibuat otomatis dari nama halaman. Bisa diubah sebelum simpan; gunakan URL yang pendek dan unik."));
     } else {
       editor.appendChild(emptyState("Belum ada halaman untuk diedit."));
     }
@@ -629,11 +659,12 @@
     return wrap;
   }
 
-  function pageForm(item) {
+  function pageForm(item, isNew) {
     var form = el("form", "form-grid");
     form.setAttribute("novalidate", "");
     form.innerHTML =
       '<label class="form-field"><span>Nama halaman</span><input name="nama" type="text" required></label>' +
+      '<label class="form-field"><span>Slug</span><input name="slug" type="text" required' + (isNew ? '' : ' readonly') + ' placeholder="alamat-halaman"></label>' +
       '<label class="form-field"><span>Status</span><select name="status"><option value="active">Active</option><option value="draft">Draft</option></select></label>' +
       '<label class="form-field full"><span>Hero headline</span><input name="hero_headline" type="text"></label>' +
       '<label class="form-field full"><span>Hero subheadline</span><textarea name="hero_subheadline" rows="2"></textarea></label>' +
@@ -645,7 +676,7 @@
       '<label class="form-field"><span>Urutan</span><input name="urutan" type="number" value="0"></label>' +
       '<div class="form-field"><span>Status tampil</span><label class="check"><input type="checkbox" name="aktif" checked> Halaman aktif</label></div>' +
       '<div class="form-actions full">' +
-      '<button class="btn btn-primary" type="submit">Simpan halaman</button>' +
+      '<button class="btn btn-primary" type="submit">' + (isNew ? 'Tambah halaman' : 'Simpan halaman') + '</button>' +
       '<button class="btn btn-ghost" type="button" data-cancel>Batal</button>' +
       '</div>';
 
@@ -655,6 +686,7 @@
     }
 
     setValue("nama", item && item.nama);
+    setValue("slug", item && item.slug);
     setValue("status", item && item.status || "active");
     setValue("hero_headline", item && item.hero_headline);
     setValue("hero_subheadline", item && item.hero_subheadline);
@@ -669,24 +701,46 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var payload = Object.fromEntries(new FormData(form).entries());
-      payload.slug = item.slug;
+      payload.slug = isNew ? slugify(payload.nama || payload.slug) : item.slug;
+      if (isNew && !payload.slug) {
+        toast("Slug tidak boleh kosong.");
+        return;
+      }
+      payload.id = item && item.id;
       payload.aktif = form.elements.aktif.checked;
       payload.urutan = Number(payload.urutan || 0);
-      api("update-halaman", payload).then(function () {
-        toast("Halaman disimpan.");
+      api(isNew ? "create-halaman" : "update-halaman", payload).then(function () {
+        toast(isNew ? "Halaman ditambahkan." : "Halaman disimpan.");
+        state.editingPageSlug = payload.slug;
+        state.newPage = false;
         return loadAll();
       }).then(function () {
-        state.editingPageSlug = item.slug;
         renderTab();
       }).catch(showError);
     });
 
     form.querySelector("[data-cancel]").addEventListener("click", function () {
+      state.newPage = false;
       state.editingPageSlug = null;
       renderTab();
     });
 
     return form;
+  }
+
+  function deletePage(slug) {
+    var item = state.pages.filter(function (entry) { return entry.slug === slug; })[0];
+    if (!item) return;
+    if (!window.confirm("Hapus halaman " + (item.nama || slug) + "?\n\nHalaman akan hilang dari situs dan URL-nya tidak lagi aktif.")) return;
+    api("delete-halaman", { slug: slug }).then(function () {
+      toast("Halaman dihapus.");
+      state.newPage = false;
+      state.editingPageSlug = null;
+      return loadAll();
+    }).then(function () {
+      state.editingPageSlug = state.pages.length ? state.pages[0].slug : null;
+      renderTab();
+    }).catch(showError);
   }
 
   /* ------------------------------------------------------------------ FAQ */
@@ -945,7 +999,7 @@
     var wrap = el("div");
 
     wrap.appendChild(el("p", "panel-hint",
-      "Semua teks situs ini disimpan ke sheet Setelan. Kredensial admin tidak diubah di sini; edit sheet Setelan atau ganti lewat proses yang tersedia."));
+      "Semua teks situs ini disimpan ke sheet Setelan. Username/password admin juga bisa diubah di sini; simpan, lalu semua sesi admin lama akan berakhir."));
 
     var form = el("form", "settings-form");
     form.setAttribute("novalidate", "");
@@ -959,6 +1013,7 @@
         var input = el(field.type === "textarea" ? "textarea" : "input");
         input.name = field.key;
         input.id = "setting-" + field.key;
+        if (field.type === "password") input.type = "password";
         if (field.type === "textarea") input.rows = 4;
         if (field.key.indexOf("_json") !== -1) input.classList.add("json-field");
         input.value = state.settings[field.key] == null ? "" : String(state.settings[field.key]);
@@ -995,9 +1050,16 @@
 
     form.querySelectorAll("input, textarea").forEach(function (input) {
       if (!input.name) return;
-      if (input.name === "admin_username" || input.name === "admin_password") return;
       var current = state.settings[input.name];
       var value = input.value;
+      if (input.name === "admin_password" && String(current == null ? "" : current) !== String(value) && String(value).trim() === "") {
+        invalidKey = input.name;
+        return;
+      }
+      if (input.name === "admin_username" && String(value).trim() === "" && String(current == null ? "" : current) !== "") {
+        invalidKey = input.name;
+        return;
+      }
       if (String(current == null ? "" : current) !== String(value)) {
         if (input.name.indexOf("_json") !== -1) {
           try {
@@ -1036,6 +1098,10 @@
       });
     });
 
+    var passwordChanged = updates.some(function (update) {
+      return update.key === "admin_password";
+    });
+
     chain.then(function () {
       updates.forEach(function (update) {
         state.settings[update.key] = update.value;
@@ -1045,6 +1111,11 @@
         status.className = "form-status is-success";
       }
       toast("Setelan disimpan.");
+      if (passwordChanged) {
+        state.token = null;
+        sessionStorage.removeItem(TOKEN_KEY);
+        showLogin();
+      }
     }).catch(function (err) {
       if (status) {
         status.textContent = err && err.message ? err.message : "Gagal menyimpan setelan.";

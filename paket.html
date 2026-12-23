@@ -42,6 +42,34 @@
     })();
   </script>
   <script src="config.js"></script>
+  <link rel="stylesheet" href="assets/css/gate.css">
+  <script>
+    (function () {
+      document.documentElement.classList.add("site-loading");
+      var gate = document.createElement("div");
+      gate.id = "site-gate";
+      gate.setAttribute("role", "status");
+      gate.innerHTML = '<div class="site-gate-card"><div class="site-gate-spinner" aria-hidden="true"></div><p>Memuat data...</p></div>';
+      document.documentElement.appendChild(gate);
+      window.__rizzGateReady = function () {
+        clearTimeout(window.__rizzGateTimer);
+        gate.hidden = true;
+        document.documentElement.classList.remove("site-loading");
+        document.documentElement.setAttribute("data-ready", "true");
+      };
+      window.__rizzGateError = function (message) {
+        clearTimeout(window.__rizzGateTimer);
+        gate.classList.add("is-error");
+        gate.innerHTML = '<div class="site-gate-card"><h1>Data belum dimuat</h1><p>' + (message || "Coba lagi.") + '</p><button class="btn btn-primary" type="button" onclick="location.reload()">Coba lagi</button></div>';
+        document.documentElement.classList.remove("site-loading");
+        document.documentElement.setAttribute("data-error", "true");
+      };
+      window.__rizzGateTimer = setTimeout(function () {
+        window.__rizzGateError("Timeout membuka data. Periksa koneksi atau coba lagi.");
+      }, 20000);
+    })();
+  </script>
+
 </head>
 <body data-page="paket">
   <a class="skip-link" href="#main">Lewati ke konten</a>
@@ -102,89 +130,7 @@
 
   <noscript>
     <div class="noscript">
-      <strong>Tanpa JavaScript:</strong> berikut paket dasar berlangganan bulan. Aktifkan JavaScript untuk filter kategori, fitur lengkap, dan pembanding interaktif.
-      <div class="plans" style="margin-top:18px">
-        <article class="plan">
-          <div class="plan-top">
-            <span class="plan-index">01</span>
-            <span class="plan-category">Umum</span>
-          </div>
-          <h3>Beginner</h3>
-          <p class="plan-description">Untuk website &amp; blog dan lab ringan.</p>
-          <p class="plan-price"><span class="plan-amount">Rp 40.000</span><span class="plan-period">/ bulan</span></p>
-          <div class="plan-specs">
-            <div class="plan-spec"><span>vCPU</span><strong>1</strong></div>
-            <div class="plan-spec"><span>RAM</span><strong>2 GB</strong></div>
-            <div class="plan-spec"><span>Storage</span><strong>20 GB NVMe</strong></div>
-            <div class="plan-spec"><span>Network</span><strong>10 Gbps</strong></div>
-          </div>
-          <ul class="plan-features">
-            <li>IPv4 publik</li>
-            <li>DDoS protection</li>
-            <li>NVMe enterprise</li>
-          </ul>
-          <p class="mono-label" style="margin-top:18px">Cocok untuk:</p>
-          <ul class="plan-fits"><li>Website &amp; blog</li><li>Lab &amp; belajar</li></ul>
-          <a class="btn btn-primary" href="https://t.me/seiiz_1?text=Saya%20mau%20Beginner" target="_blank" rel="noopener">Saya mau ini</a>
-        </article>
-        <article class="plan">
-          <div class="plan-top">
-            <span class="plan-index">02</span>
-            <span class="plan-category">Developer</span>
-          </div>
-          <h3>Medium</h3>
-          <p class="plan-description">Untuk API, backend, dan database dengan beban sedang.</p>
-          <p class="plan-price"><span class="plan-amount">Rp 60.000</span><span class="plan-period">/ bulan</span></p>
-          <div class="plan-specs">
-            <div class="plan-spec"><span>vCPU</span><strong>2</strong></div>
-            <div class="plan-spec"><span>RAM</span><strong>4 GB</strong></div>
-            <div class="plan-spec"><span>Storage</span><strong>40 GB NVMe</strong></div>
-            <div class="plan-spec"><span>Network</span><strong>10 Gbps</strong></div>
-          </div>
-          <ul class="plan-features">
-            <li>IPv4 publik</li>
-            <li>DDoS protection</li>
-            <li>NVMe enterprise</li>
-          </ul>
-          <p class="mono-label" style="margin-top:18px">Cocok untuk:</p>
-          <ul class="plan-fits"><li>API &amp; backend</li><li>Database</li></ul>
-          <a class="btn btn-primary" href="https://t.me/seiiz_1?text=Saya%20mau%20Medium" target="_blank" rel="noopener">Saya mau ini</a>
-        </article>
-        <article class="plan plan--featured">
-          <div class="plan-top">
-            <span class="plan-index">03</span>
-            <span class="plan-category">Developer</span>
-          </div>
-          <h3>Developer</h3>
-          <p class="plan-description">Untuk bot, otomasi, dan aplikasi yang butuh headroom.</p>
-          <p class="plan-price"><span class="plan-amount">Rp 75.000</span><span class="plan-period">/ bulan</span></p>
-          <div class="plan-specs">
-            <div class="plan-spec"><span>vCPU</span><strong>4</strong></div>
-            <div class="plan-spec"><span>RAM</span><strong>8 GB</strong></div>
-            <div class="plan-spec"><span>Storage</span><strong>80 GB NVMe</strong></div>
-            <div class="plan-spec"><span>Network</span><strong>10 Gbps</strong></div>
-          </div>
-          <ul class="plan-features">
-            <li>IPv4 publik</li>
-            <li>DDoS protection</li>
-            <li>NVMe enterprise</li>
-          </ul>
-          <p class="mono-label" style="margin-top:18px">Cocok untuk:</p>
-          <ul class="plan-fits"><li>Bot &amp; otomasi</li><li>Media &amp; creative</li></ul>
-          <a class="btn btn-primary" href="https://t.me/seiiz_1?text=Saya%20mau%20Developer" target="_blank" rel="noopener">Saya mau ini</a>
-        </article>
-      </div>
-      <div class="compare-wrap" style="margin-top:24px">
-        <table class="compare-table">
-          <caption>Perbandingan ringkas paket dasar</caption>
-          <thead><tr><th>Paket</th><th>Harga</th><th>vCPU</th><th>RAM</th><th>Storage</th><th>Jaringan</th></tr></thead>
-          <tbody>
-            <tr><td>Beginner</td><td>Rp 40.000</td><td>1</td><td>2 GB</td><td>20 GB</td><td>10 Gbps</td></tr>
-            <tr><td>Medium</td><td>Rp 60.000</td><td>2</td><td>4 GB</td><td>40 GB</td><td>10 Gbps</td></tr>
-            <tr><td>Developer</td><td>Rp 75.000</td><td>4</td><td>8 GB</td><td>80 GB</td><td>10 Gbps</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <strong>Tanpa JavaScript:</strong> aktikan JavaScript untuk melihat paket, harga, dan perbandingan terbaru dari data Google Sheets. Hubungi <a href="https://t.me/seiiz_1" target="_blank" rel="noopener">Telegram</a> untuk ketersediaan dan konfigurasi final.
     </div>
   </noscript>
         <p class="plans-note">Harga dalam IDR per bulan. Ketersediaan, konfigurasi final, dan metode pembayaran dikonfirmasi saat konsultasi.</p>
