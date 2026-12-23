@@ -1,7 +1,4 @@
-/* ==========================================================================
-   RIZZ CELL — premium dark / amber
-   Tata letak tajam, hairline, tanpa kotak bulat seragam.
-   ========================================================================== */
+
 
 :root {
   --bg: #0a0a0b;
@@ -97,7 +94,7 @@ button {
   display: none !important;
 }
 
-/* Reading progress + scroll reveal (progressive enhancement) */
+
 
 .progress-bar {
   position: fixed;
@@ -215,7 +212,7 @@ h2 em {
   font-style: italic;
 }
 
-/* ---------------------------------------------------------------- Buttons */
+
 
 .btn {
   display: inline-flex;
@@ -276,7 +273,7 @@ h2 em {
   width: 100%;
 }
 
-/* ----------------------------------------------------------------- Header */
+
 
 .site-header {
   position: relative;
@@ -360,7 +357,7 @@ h2 em {
   }
 }
 
-/* ------------------------------------------------------------------- Hero */
+
 
 .hero {
   padding: 92px 0 76px;
@@ -485,7 +482,7 @@ h2 em {
   }
 }
 
-/* -------------------------------------------------------------- Trust strip */
+
 
 .trust {
   padding: 22px 0;
@@ -553,7 +550,7 @@ h2 em {
   }
 }
 
-/* ---------------------------------------------------------------- Sections */
+
 
 .section {
   padding: 100px 0;
@@ -599,7 +596,7 @@ h2 em {
   }
 }
 
-/* ------------------------------------------------------------------ Plans */
+
 
 .plans {
   display: grid;
@@ -745,7 +742,7 @@ h2 em {
   }
 }
 
-/* ----------------------------------------------------------------- Specs */
+
 
 .spec-grid {
   display: grid;
@@ -830,7 +827,7 @@ h2 em {
   }
 }
 
-/* -------------------------------------------------------------------- FAQ */
+
 
 .faq-grid {
   display: grid;
@@ -918,7 +915,7 @@ h2 em {
   }
 }
 
-/* ------------------------------------------------------------------ CTA */
+
 
 .cta-band {
   padding: 76px 0;
@@ -943,7 +940,7 @@ h2 em {
   font-size: 15px;
 }
 
-/* ----------------------------------------------------------------- Footer */
+
 
 .site-footer {
   padding: 60px 0 34px;
@@ -1023,7 +1020,7 @@ h2 em {
   }
 }
 
-/* ------------------------------------------------------------------ Admin */
+
 
 .admin-body {
   background: var(--bg);
@@ -1434,11 +1431,7 @@ code {
   animation: toastIn 0.25s var(--ease) both;
 }
 
-/* ==========================================================================
-   Multi-page extension — RIZZ CELL
-   Page heroes, use cases, rich plan cards, compare table, prose, Canada
-   accents, contact forms, and the extended admin console.
-   ========================================================================== */
+
 
 :root {
   --canada: #d40027;
@@ -1526,7 +1519,7 @@ code {
   font-size: 14px;
 }
 
-/* Category filter / package index */
+
 
 .category-filter {
   display: flex;
@@ -1565,7 +1558,7 @@ code {
   opacity: 0.65;
 }
 
-/* Compare table */
+
 
 .compare-wrap {
   width: 100%;
@@ -1629,7 +1622,7 @@ code {
   color: var(--amber);
 }
 
-/* Rich prose for page bodies */
+
 
 .page-body {
   max-width: 860px;
@@ -1734,7 +1727,7 @@ code {
   margin-top: 34px;
 }
 
-/* Page hero */
+
 
 .page-hero {
   padding: 92px 0 78px;
@@ -1815,7 +1808,7 @@ code {
   }
 }
 
-/* Use cases */
+
 
 .usecase-intro {
   max-width: 680px;
@@ -1876,7 +1869,7 @@ code {
   }
 }
 
-/* Datacenter / Canada */
+
 
 .canada {
   position: relative;
@@ -2084,7 +2077,7 @@ code {
   }
 }
 
-/* About */
+
 
 .about-story {
   display: grid;
@@ -2192,7 +2185,7 @@ code {
   }
 }
 
-/* Contact */
+
 
 .contact-grid {
   display: grid;
@@ -2389,9 +2382,7 @@ code {
   }
 }
 
-/* --------------------------------------------------------------------------
-   Admin extension
-   -------------------------------------------------------------------------- */
+
 
 .admin-tabs {
   flex-wrap: nowrap;
@@ -2823,7 +2814,7 @@ code {
   transform: scaleX(1);
 }
 
-/* Canada page mark + data list */
+
 
 .canada-mark {
   color: var(--canada);
@@ -2954,7 +2945,7 @@ code {
   }
 }
 
-/* Admin console — editor layout, checks, and message list */
+
 
 .admin-editor {
   padding: 28px;
