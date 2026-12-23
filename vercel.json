@@ -1,0 +1,25 @@
+{
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/paket.html", "destination": "/paket", "permanent": true },
+    { "source": "/datacenter.html", "destination": "/datacenter", "permanent": true },
+    { "source": "/tentang.html", "destination": "/tentang", "permanent": true },
+    { "source": "/faq.html", "destination": "/faq", "permanent": true },
+    { "source": "/kontak.html", "destination": "/kontak", "permanent": true },
+    { "source": "/admin/index.html", "destination": "/admin", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/paket", "destination": "/paket/index.html" },
+    { "source": "/paket/", "destination": "/paket/index.html" },
+    { "source": "/datacenter", "destination": "/datacenter/index.html" },
+    { "source": "/datacenter/", "destination": "/datacenter/index.html" },
+    { "source": "/tentang", "destination": "/tentang/index.html" },
+    { "source": "/tentang/", "destination": "/tentang/index.html" },
+    { "source": "/faq", "destination": "/faq/index.html" },
+    { "source": "/faq/", "destination": "/faq/index.html" },
+    { "source": "/kontak", "destination": "/kontak/index.html" },
+    { "source": "/kontak/", "destination": "/kontak/index.html" },
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/", "destination": "/admin/index.html" }
+  ]
+}
