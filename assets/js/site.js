@@ -64,8 +64,8 @@
     admin_password: ""
   };
 
-  var DATA_CACHE_KEY = "rizz_cell_site_cache_v1";
-  var DATA_CACHE_TTL = 15 * 60 * 1000;
+  var DATA_CACHE_KEY = "rizz_cell_site_cache_v2";
+  var DATA_CACHE_TTL = 24 * 60 * 60 * 1000;
 
   var APP = {
     page: PAGE,
@@ -939,7 +939,12 @@
 
   function readSiteCache() {
     try {
-      var raw = sessionStorage.getItem(DATA_CACHE_KEY);
+      var raw = null;
+      try {
+        raw = window.localStorage.getItem(DATA_CACHE_KEY);
+      } catch (error) {
+        raw = window.sessionStorage.getItem(DATA_CACHE_KEY);
+      }
       if (!raw) return null;
 
       var cached = JSON.parse(raw);
@@ -954,11 +959,19 @@
   }
 
   function writeSiteCache(data) {
+    var payload = JSON.stringify({
+      savedAt: Date.now(),
+      data: data
+    });
+
     try {
-      sessionStorage.setItem(DATA_CACHE_KEY, JSON.stringify({
-        savedAt: Date.now(),
-        data: data
-      }));
+      window.localStorage.setItem(DATA_CACHE_KEY, payload);
+      return;
+    } catch (error) {
+    }
+
+    try {
+      window.sessionStorage.setItem(DATA_CACHE_KEY, payload);
     } catch (error) {
     }
   }
@@ -990,7 +1003,8 @@
     button.className = "btn btn-ghost btn-small footer-refresh";
     button.textContent = "Refresh data";
     button.addEventListener("click", function () {
-      try { sessionStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
+      try { window.localStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
+      try { window.sessionStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
       location.reload();
     });
 
