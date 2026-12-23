@@ -65,7 +65,7 @@
   };
 
   var DATA_CACHE_KEY = "rizz_cell_site_cache_v2";
-  var DATA_CACHE_TTL = 24 * 60 * 60 * 1000;
+  var DATA_CACHE_TTL = 10 * 60 * 1000;
 
   var APP = {
     page: PAGE,
