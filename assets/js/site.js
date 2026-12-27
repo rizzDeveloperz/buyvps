@@ -1,3 +1,5 @@
+
+
 (function () {
   "use strict";
 
@@ -50,7 +52,7 @@
     contact_intro: "Sampaikan kebutuhan Anda; kami bantu pilih paket dan konfigurasi yang pas.",
     contact_response: "Respons biasanya dalam hitungan menit pada jam kerja; tiket 24/7 tetap aktif.",
     contact_hours: "Senin – Sabtu, 08.00 – 22.00 WIB (UTC+7). Di luar jam itu, tiket tetap terbuka.",
-    contact_note: "Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertikan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.",
+    contact_note: "Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertakan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.",
     cta_headline: "Butuh spesifikasi lain?",
     cta_text: "Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas.",
     cta_label: "Chat sekarang",
@@ -151,7 +153,7 @@
   }
 
   function setLink(rel, href) {
-    var node = document.querySelector('link[rel="' + rel + '"]");
+    var node = document.querySelector('link[rel="' + rel + '"]');
     if (!node) {
       node = document.createElement("link");
       node.setAttribute("rel", rel);
