@@ -8,7 +8,7 @@
   var PAGE = document.body.getAttribute("data-page") || "home";
 
   var DEFAULT_SETELAN = {
-    site_name: "RIZZ VPS",
+    site_name: "FADIRA HOST",
     site_tagline: "Premium VPS, harga manusiawi.",
     telegram_url: DEFAULT_TELEGRAM,
     telegram_label: "Chat Telegram",
@@ -22,7 +22,7 @@
     faq_intro: "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket.",
     usecase_intro: "VPS yang sama, kebutuhan berbeda. Pilih kategori yang paling mendekati pekerjaan Anda.",
     datacenter_intro: "Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi.",
-    about_intro: "RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.",
+    about_intro: "FADIRA HOST adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.",
     about_story: "Dimulai dari keinginan sederhana: server yang cepat, jelas spesifikasinya, dan bisa dibeli tanpa proses berbelit. Sejak itu kami mempertahankan hal yang sama: konfigurasi benar, dukungan responsif, dan tanpa biaya tersembunyi.",
     about_values_json: JSON.stringify([
       { nama: "Spesifikasi jujur", deskripsi: "Yang tercantum adalah yang dikonfigurasi. Tanpa klaim umum tanpa dasar." },
@@ -56,7 +56,7 @@
     cta_headline: "Butuh spesifikasi lain?",
     cta_text: "Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas.",
     cta_label: "Chat sekarang",
-    seo_title: "RIZZ VPS — Premium VPS di Montréal",
+    seo_title: "FADIRA HOST — Premium VPS di Montréal",
     seo_description: "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection.",
     seo_og_image: "assets/img/og-default.png",
     seo_site_url: "https://rizzcellvps.vercel.app/",
@@ -1062,7 +1062,7 @@
       : (error && error.message ? error.message : "Gagal memuat data dari server.");
     if (window.__rizzGateError) window.__rizzGateError(message);
     else document.documentElement.setAttribute("data-error", "true");
-    console.warn("[RIZZ VPS] Gagal memuat data:", error);
+    console.warn("[FADIRA HOST] Gagal memuat data:", error);
   }
 
   window.__rizzApp = APP;

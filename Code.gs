@@ -69,10 +69,10 @@ var SEED_PAGES = [
     "home", "Beranda", "active",
     "Server Anda, siap dalam hitungan menit.",
     "VPS di Montréal dengan SSD enterprise, jalur 10 Gbps, dan DDoS protection — tanpa ribet, tanpa negosiasi panjang.",
-    "<p>RIZZ VPS menyediakan VPS untuk website, aplikasi, bot, dan proyek pengembangan. Semua paket berjalan di datacenter Montréal, Canada, dengan dukungan tiket 24/7.</p>",
-    "RIZZ VPS — Premium VPS di Montréal",
+    "<p>FADIRA HOST menyediakan VPS untuk website, aplikasi, bot, dan proyek pengembangan. Semua paket berjalan di datacenter Montréal, Canada, dengan dukungan tiket 24/7.</p>",
+    "FADIRA HOST — Premium VPS di Montréal",
     "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, dengan jaringan 10 Gbps dan DDoS protection.",
-    "RIZZ VPS — Premium VPS",
+    "FADIRA HOST — Premium VPS",
     "VPS premium di Montréal untuk website, API, bot, dan database.",
     1, true
   ],
@@ -81,10 +81,10 @@ var SEED_PAGES = [
     "Pilih konfigurasi yang pas.",
     "RAM, vCPU, dan storage menentukan kerja server. Mulai dari yang ringan, naikkan saat kebutuhan meningkat.",
     "<p>Paket dapat dikombinasikan dengan layanan tambahan melalui konsultasi. Ketersediaan dan konfigurasi final dikonfirmasi sebelum order.</p>",
-    "Paket VPS — RIZZ VPS",
-    "Bandingkan paket VPS RIZZ VPS: RAM, vCPU, NVMe, jaringan 10 Gbps, dan DDoS protection untuk website, API, dan aplikasi.",
-    "Paket VPS — RIZZ VPS",
-    "Bandikan paket VPS RIZZ VPS untuk website, API, dan aplikasi.",
+    "Paket VPS — FADIRA HOST",
+    "Bandingkan paket VPS FADIRA HOST: RAM, vCPU, NVMe, jaringan 10 Gbps, dan DDoS protection untuk website, API, dan aplikasi.",
+    "Paket VPS — FADIRA HOST",
+    "Bandikan paket VPS FADIRA HOST untuk website, API, dan aplikasi.",
     2, true
   ],
   [
@@ -92,21 +92,21 @@ var SEED_PAGES = [
     "Datacenter Montréal, Canada.",
     "Lokasi dipilih untuk jalur jaringan premium, latensi wajar, dan infrastruktur enterprise.",
     "<p>Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi.</p>",
-    "Datacenter Montréal, Canada — RIZZ VPS",
+    "Datacenter Montréal, Canada — FADIRA HOST",
     "Infrastruktur VPS di Montréal, Canada: datacenter, jaringan 10 Gbps, NVMe enterprise, dan proteksi DDoS.",
-    "Datacenter Montréal — RIZZ VPS",
+    "Datacenter Montréal — FADIRA HOST",
     "Infrastruktur VPS di Montréal, Canada.",
     3, true
   ],
   [
     "tentang", "Tentang", "active",
-    "Tentang RIZZ VPS.",
+    "Tentang FADIRA HOST.",
     "Kami terjaga praktis: spesifikasi jelas, proses order sederhana, dan dukungan yang bisa dihubungi.",
-    "<p>RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.</p>",
-    "Tentang RIZZ VPS — Premium VPS",
-    "Tentang RIZZ VPS: layanan VPS Montréal untuk website, aplikasi, dan pengembangan dengan dukungan 24/7.",
-    "Tentang RIZZ VPS",
-    "Tentang layanan VPS RIZZ VPS.",
+    "<p>FADIRA HOST adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit.</p>",
+    "Tentang FADIRA HOST — Premium VPS",
+    "Tentang FADIRA HOST: layanan VPS Montréal untuk website, aplikasi, dan pengembangan dengan dukungan 24/7.",
+    "Tentang FADIRA HOST",
+    "Tentang layanan VPS FADIRA HOST.",
     4, true
   ],
   [
@@ -114,10 +114,10 @@ var SEED_PAGES = [
     "Pertanyaan yang sering muncul.",
     "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket.",
     "<p>Belum menemukan jawabannya? Kirim pertanyaan melalui Telegram; tim akan membantu.</p>",
-    "FAQ — RIZZ VPS",
-    "Pertanyaan umum tentang VPS RIZZ VPS: pembayaran, aktivasi, datacenter Montréal, paket, dan dukungan 24/7.",
-    "FAQ — RIZZ VPS",
-    "Pertanyaan umum tentang VPS RIZZ VPS.",
+    "FAQ — FADIRA HOST",
+    "Pertanyaan umum tentang VPS FADIRA HOST: pembayaran, aktivasi, datacenter Montréal, paket, dan dukungan 24/7.",
+    "FAQ — FADIRA HOST",
+    "Pertanyaan umum tentang VPS FADIRA HOST.",
     5, true
   ],
   [
@@ -125,10 +125,10 @@ var SEED_PAGES = [
     "Bicara dengan kami.",
     "Sampaikan kebutuhan Anda; kami bantu pilih paket dan konfigurasi yang pas.",
     "<p>Untuk order dan pertanyaan teknis, kanal tercepat adalah Telegram. Sertakan nama, kebutuhan, dan ukuran trafik/bandwidth bila ada.</p>",
-    "Kontak — RIZZ VPS",
-    "Kontak RIZZ VPS untuk konsultasi VPS, order, dan dukungan melalui Telegram.",
-    "Kontak — RIZZ VPS",
-    "Kontak RIZZ VPS untuk konsultasi VPS dan dukungan.",
+    "Kontak — FADIRA HOST",
+    "Kontak FADIRA HOST untuk konsultasi VPS, order, dan dukungan melalui Telegram.",
+    "Kontak — FADIRA HOST",
+    "Kontak FADIRA HOST untuk konsultasi VPS dan dukungan.",
     6, true
   ]
 ];
@@ -152,7 +152,7 @@ var SEED_USECASES = [
 ];
 
 var SEED_SETELAN = [
-  ["site_name", "RIZZ VPS"],
+  ["site_name", "FADIRA HOST"],
   ["site_tagline", "Premium VPS, harga manusiawi."],
   ["telegram_url", DEFAULT_TELEGRAM],
   ["telegram_label", "Chat Telegram"],
@@ -167,7 +167,7 @@ var SEED_SETELAN = [
   ["faq_intro", "Temukan jawaban untuk pembayaran, aktivasi, datacenter, dan perubahan paket."],
   ["usecase_intro", "VPS yang sama, kebutuhan berbeda. Pilih kategori yang paling mendekati pekerjaan Anda."],
   ["datacenter_intro", "Server kami berjalan di Montréal, Québec, Canada. Lokasi ini dipilih untuk konektivitas dan ketersediaan, bukan untuk klaim yang belum terverifikasi."],
-  ["about_intro", "RIZZ VPS adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit."],
+  ["about_intro", "FADIRA HOST adalah layanan VPS untuk kebutuhan pribadi dan kecil. Kami fokus pada infrastruktur yang terang-terangan dan pengelolaan yang tidak berbelit."],
   ["about_story", "Dimulai dari keinginan sederhana: server yang cepat, jelas spesifikasinya, dan bisa dibeli tanpa proses berbelit. Sejak itu kami mempertahankan hal yang sama: konfigurasi benar, dukungan responsif, dan tanpa biaya tersembunyi."],
   ["about_values_json", JSON.stringify([
     { nama: "Spesifikasi jujur", deskripsi: "Yang tercantum adalah yang dikonfigurasi. Tanpa klaim umum tanpa dasar." },
@@ -201,7 +201,7 @@ var SEED_SETELAN = [
   ["cta_headline", "Butuh spesifikasi lain?"],
   ["cta_text", "Sampaikan kebutuhan Anda, kami bantu pilih konfigurasi yang pas."],
   ["cta_label", "Chat sekarang"],
-  ["seo_title", "RIZZ VPS — Premium VPS di Montréal"],
+  ["seo_title", "FADIRA HOST — Premium VPS di Montréal"],
   ["seo_description", "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection."],
   ["seo_og_image", "assets/img/og-default.png"],
   ["seo_site_url", "https://rizzcellvps.vercel.app/"],
@@ -518,7 +518,7 @@ function ensureAdminCredentials_(setelanSheet) {
   }
   if (changed) {
     console.log(
-      "RIZZ VPS SETUP: kredensial admin dibuat otomatis. Username: %s | Password: %s. Simpan, lalu ganti setelah login.",
+      "FADIRA HOST SETUP: kredensial admin dibuat otomatis. Username: %s | Password: %s. Simpan, lalu ganti setelah login.",
       username,
       password
     );
