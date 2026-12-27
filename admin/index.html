@@ -3,93 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin — FADIRA HOST</title>
-  <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0a0a0b">
-  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/assets/img/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css">
-  <script>
-    (function () {
-      window.__rizzMotionStarted = false;
-      window.__rizzMotionFallback = window.setTimeout(function () {
-        if (!window.__rizzMotionStarted) {
-          document.querySelectorAll("[data-reveal]").forEach(function (el) {
-            el.classList.add("is-visible");
-          });
-        }
-      }, 4000);
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        document.documentElement.classList.add("motion-ready");
-      }
-    })();
-  </script>
+  <title>FADIRA HOST — Admin Panel</title>
+  <meta name="theme-color" content="#060607">
+  <!-- Admin styles are in /assets/css/styles.css -->
   <script src="/config.js"></script>
 </head>
-<body class="admin-body">
-  <div class="progress-bar" aria-hidden="true"></div>
+<body>
+  <div class="page-body">
+    <div class="admin-layout">
+      <div class="admin-editor">
+        <h1 class="admin-list-item-summary">FADIRA HOST Panel</h1>
 
-  <header class="admin-header">
-    <div class="container admin-header-inner">
-      <a class="brand" href="/" data-brand aria-label="FADIRA HOST, kembali ke beranda">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span data-site-name>FADIRA HOST</span>
-        <span class="brand-sub">Console</span>
-      </a>
-      <div class="admin-header-actions">
-        <span class="admin-status" id="admin-status">Belum masuk</span>
-        <a class="btn btn-ghost btn-small" href="/">Site</a>
+        <div class="admin-toolbar">
+          <button class="btn btn-primary" onclick="loadPaket()">Muata Paket</button>
+          <button class="btn btn-secondary" onclick="loadSetelan()">Muata Setelan</button>
+          <button class="btn btn-secondary" onclick="refreshData()">Refresh</button>
+        </div>
+
+        <div id="panel-content" class="panel-content">
+          <!-- Content loaded by JS -->
+        </div>
+      </div>
+
+      <div class="admin-list">
+        <div id="paket-list" class="admin-list-item">
+          <h3>Daftar Paket</h3>
+          <p class="admin-list-item-meta">Muata dan kelola paket VPS</p>
+        </div>
+        <div id="setelan-list" class="admin-list-item" style="display: none;">
+          <h3>Setelan Situs</h3>
+          <p class="admin-list-item-meta">Ubah setelan dan konfigurasi</p>
+        </div>
       </div>
     </div>
-  </header>
+  </div>
 
-  <main class="admin-main container">
-    <section class="login-view" id="login-view">
-      <div class="login-card" data-reveal>
-        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>Admin access</p>
-        <h1>Masuk<br><em>console.</em></h1>
-        <p class="login-desc">Kelola paket, kategori, halaman, FAQ, pengguna, pesan, dan setelan situs. Semua data disimpan di sheet, bukan di browser.</p>
-
-        <form id="login-form" novalidate>
-          <label class="form-field">
-            <span>Username</span>
-            <input id="username" name="username" type="text" autocomplete="username" required>
-          </label>
-          <label class="form-field">
-            <span>Password</span>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-          </label>
-          <p class="form-error" id="login-error" role="alert" hidden></p>
-          <button class="btn btn-primary btn-block" id="login-submit" type="submit">Masuk</button>
-        </form>
-
-        <p class="login-hint">Token disimpan di sessionStorage dan berumur 1 jam. Muat ulang halaman untuk keluar.</p>
-      </div>
-    </section>
-
-    <section class="admin-view" id="admin-view" hidden>
-      <div class="admin-toolbar" data-reveal>
-        <div>
-          <p class="mono-label">Session aktif</p>
-          <h2>Panel kendali</h2>
-        </div>
-        <div class="admin-toolbar-actions">
-          <span class="pill" id="session-state">Terhubung</span>
-          <button class="btn btn-ghost btn-small" id="logout-btn" type="button">Logout</button>
-        </div>
-      </div>
-
-      <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal></div>
-      <div id="admin-panels"></div>
-    </section>
-  </main>
-
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-
-  <script src="/assets/js/motion.js"></script>
   <script src="/assets/js/admin.js"></script>
 </body>
 </html>
