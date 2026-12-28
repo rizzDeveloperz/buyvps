@@ -6,8 +6,25 @@ Landing page + admin panel untuk **FADIRA HOST**, deploy statis ke GitHub → Ve
 - Admin: `/admin`
 - API: `Code.gs` (Google Apps Script)
 - Animasi: `assets/js/motion.js` (scroll reveal + progress bar, tanpa library)
+- UI layer: `assets/js/ui.js` (marquee, promo rail, mobile CTA, back-to-top)
 - Auto-setup: `Code.gs` membuat sheet/header/defaults/kredensial di request pertama (lihat bagian 3)
 - Tidak ada `.env`, tidak ada kredensial di frontend.
+
+---
+
+## 0. Design system (redesign 2026-12)
+
+Situs publik memakai design system baru di `assets/css/styles.css`:
+
+- **Gradient mesh + grain** di background, glass surface, kartu rounded, glow amber→violet.
+- **Font**: Archivo (display, weight sampai 900) + Plus Jakarta Sans (body) + Instrument Serif italic untuk aksen + JetBrains Mono (label).
+- **Promo rail**: strip vertikal di sisi kanan yang slide otomatis (gaya marketplace). Hover expands jadi kartu paket lengkap. Di bawah 1280px rail disembunyikan dan digantikan **mobile sticky CTA**.
+- **Marquee ticker** di bawah header berisi claim infrastruktur (10 Gbps, ECC, NVMe, DDoS, dst).
+- **Bento grid** "Kenapa sini" di homepage, plus scroll reveal, back-to-top, dan grain overlay.
+- **Favicon/ikon**: wordmark **FADIRA HOST** dibuat sebagai path SVG (font-independent) + PNG 32/180/192/512 + OG image 1200×630. Regenerasi: `python3 tools/make-brand-assets.py` (lihat `tools/README.md`).
+- Halaman `/admin` sengaja memakai `assets/css/admin.css` (CSS lama, terisolasi) agar panel admin tidak ikut berubah.
+
+Tidak ada dependensi runtime baru: semua murni HTML/CSS/JS.
 
 ---
 
@@ -18,13 +35,17 @@ Landing page + admin panel untuk **FADIRA HOST**, deploy statis ke GitHub → Ve
 ├── index.html                  # landing page
 ├── config.js                   # URL Web App Apps Script (satu nilai statik/publik)
 ├── assets/
-│   ├── css/styles.css
+│   ├── css/styles.css          # design system situs publik
+│   ├── css/admin.css           # style panel /admin (terisolasi dari redesign)
+│   ├── img/                    # favicon wordmark FADIRA HOST + ikon PWA + OG image
 │   └── js/
 │       ├── site.js             # fetch data, render paket/FAQ, CTA Telegram
 │       ├── admin.js            # login, kelola paket, ubah setelan
-│       └── motion.js           # scroll reveal + progress bar
+│       ├── motion.js           # scroll reveal + progress bar
+│       └── ui.js               # marquee, promo rail, mobile CTA, back-to-top
 ├── admin/
 │   └── index.html              # /admin
+├── tools/                      # skrip regenerasi aset brand + validasi HTML
 ├── Code.gs                     # API Google Apps Script
 └── README.md
 ```
