@@ -443,13 +443,25 @@
       article.appendChild(fits);
     }
 
+    var actions = document.createElement("div");
+    actions.className = "plan-actions";
+
+    var detailBtn = document.createElement("button");
+    detailBtn.type = "button";
+    detailBtn.className = "btn btn-ghost";
+    detailBtn.textContent = "Rincian biaya";
+    detailBtn.setAttribute("data-detail-id", item.id);
+    actions.appendChild(detailBtn);
+
     var cta = document.createElement("a");
     cta.className = "btn btn-primary";
     cta.href = telegramChat(APP.settings, item.nama);
     cta.target = "_blank";
     cta.rel = "noopener";
     cta.textContent = "Saya mau ini";
-    article.appendChild(cta);
+    actions.appendChild(cta);
+
+    article.appendChild(actions);
 
     return article;
   }
