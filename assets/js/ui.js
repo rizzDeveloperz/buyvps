@@ -118,7 +118,6 @@
       dot.setAttribute("aria-label", "Banner " + (index + 1));
       dot.addEventListener("click", function () {
         go(index, true);
-        restart();
       });
       dotButtons.push(dot);
       dots.appendChild(dot);
