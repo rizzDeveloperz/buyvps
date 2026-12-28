@@ -2697,3 +2697,25 @@ body.detail-open {
     box-shadow: 6px 6px 0 var(--ink);
   }
 }
+
+/* ---------- rev3: hapus mark merah, banner mobile, close modal ---------- */
+.brand-mark { display: none !important; }
+.brand-sub { display: none; }
+
+/* banner: jangan di-zoom/crop di mobile — pertahankan rasio 21:8 */
+.carousel__slide img { aspect-ratio: 21 / 8; }
+@media (max-width: 760px) {
+  .carousel__slide img { aspect-ratio: 21 / 8; object-fit: cover; }
+}
+
+/* modal rincian: header sticky agar tombol close (x) selalu bisa ditekan */
+.detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--paper-3);
+}
+@media (max-width: 520px) {
+  .detail-dialog { max-height: calc(100vh - 24px); margin: 12px auto; }
+  .detail-head { padding-top: 18px; }
+}
