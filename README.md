@@ -178,7 +178,7 @@ Catatan:
 ### Contoh perintah push
 
 ```bash
-cd rizzcell-vps
+cd buyvps
 git init
 git add .
 git commit -m "Initial FADIRA HOST site"
@@ -194,7 +194,7 @@ Lalu import repo tersebut di Vercel.
 ## 6. Preview lokal (opsional)
 
 ```bash
-cd rizzcell-vps
+cd buyvps
 python3 -m http.server 8080
 ```
 
