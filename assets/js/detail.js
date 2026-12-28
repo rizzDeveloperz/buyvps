@@ -70,6 +70,7 @@
   function buildModal() {
     if (byId("detail-modal")) return;
     var overlay = document.createElement("div");
+    overlay.id = "detail-modal";
     overlay.className = "detail-overlay";
     overlay.setAttribute("hidden", "");
     overlay.innerHTML =
