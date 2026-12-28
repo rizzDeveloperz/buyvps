@@ -31,8 +31,7 @@
   }
 
   function telegramLabel(settings) {
-    var url = telegramUrl(settings);
-    return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+    return telegramUrl(settings).replace(/^https?:\/\//, "").replace(/\/$/, "");
   }
 
   function packageName(item) {
@@ -103,7 +102,7 @@
     });
 
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !overlay.hidden) close();
+      if (event.key === "Escape" && !byId("detail-modal").hidden) close();
     });
   }
 
@@ -221,11 +220,10 @@
 
   function buildPdf(item, bulan, total) {
     if (!window.jspdf || !window.jspdf.jsPDF) return null;
-    var jsPDF = window.jspdf.jsPDF;
-    var doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
     var W = 210, M = 18, CW = W - M * 2;
-    var black = function () { doc.setDrawColor(0); doc.setFillColor(0); doc.setTextColor(0); };
-    var white = function () { doc.setTextColor(255); };
+    function black() { doc.setDrawColor(0); doc.setFillColor(0); doc.setTextColor(0); }
+    function white() { doc.setTextColor(255); }
 
     // Header band
     doc.setFillColor(0);
@@ -297,15 +295,15 @@
       doc.text(String(row[0]).toUpperCase(), M, sy);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
-      doc.text(String(row[1] || "—"), M + 45, sy);
+      doc.text(String(row[1] || "-"), M + 45, sy);
       black();
       doc.setLineWidth(0.3);
       doc.line(M, sy + 4, W - M, sy + 4);
-      sy += 12;
+      sy += 11;
     });
 
     // Biaya
-    var by = sy + 8;
+    var by = sy + 6;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.text("RENTANG WAKTU & BIAYA", M, by);
@@ -314,7 +312,7 @@
       ["Durasi", bulan + " bulan"],
       ["Subtotal", formatRp(total)]
     ];
-    var ry = by + 8;
+    var ry = by + 7;
     rows.forEach(function (row) {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
@@ -324,50 +322,50 @@
       black();
       doc.setLineWidth(0.3);
       doc.line(M, ry + 4, W - M, ry + 4);
-      ry += 12;
+      ry += 11;
     });
 
     // Total box
-    var boxH = 18;
-    var boxY = ry + 4;
+    var boxH = 16;
+    var boxY = ry + 2;
     doc.setFillColor(0);
     doc.rect(M, boxY, CW, boxH, "F");
     white();
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text("TOTAL", M + 6, boxY + 11);
-    doc.setFontSize(14);
-    doc.text(formatRp(total), W - M - 6, boxY + 12, { align: "right" });
+    doc.setFontSize(11);
+    doc.text("TOTAL", M + 6, boxY + 10);
+    doc.setFontSize(13);
+    doc.text(formatRp(total), W - M - 6, boxY + 11, { align: "right" });
 
     // Catatan
-    var noteY = boxY + boxH + 12;
+    var noteY = boxY + boxH + 10;
     doc.setTextColor(0);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.text("CATATAN", M, noteY);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
+    doc.setFontSize(8.5);
     var notes = [
       "Rincian ini adalah estimasi dan bukan tagihan atau invoice pembayaran.",
       "Server belum aktif sampai konfirmasi dan pembayaran diselesaikan.",
       "Konfigurasi final, ketersediaan, dan metode pembayaran dikonfirmasi di Telegram.",
       "Harga dalam Rupiah (IDR) per periode yang dipilih."
     ];
-    var ny = noteY + 7;
+    var ny = noteY + 6;
     notes.forEach(function (line) {
       var parts = doc.splitTextToSize("- " + line, CW);
       doc.text(parts, M, ny);
-      ny += parts.length * 6 + 2;
+      ny += parts.length * 5.5 + 1;
     });
 
     // Footer
-    var fy = Math.max(ny + 8, 278);
+    var fy = Math.max(ny + 6, 282);
     doc.setDrawColor(0);
     doc.setLineWidth(0.6);
     doc.line(M, fy - 8, W - M, fy - 8);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text(SITE_URL + " · " + telegramLabel(window.__rizzApp && window.__rizzApp.settings), M, fy);
+    doc.text(SITE_URL + " - " + telegramLabel(window.__rizzApp && window.__rizzApp.settings), M, fy);
     doc.text("FADIRA HOST", W - M, fy, { align: "right" });
 
     return doc;
@@ -412,17 +410,19 @@
 
   function init() {
     document.addEventListener("click", function (event) {
-      var detailBtn = event.target.closest("[data-detail-id]");
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+      var detailBtn = target.closest("[data-detail-id]");
       if (detailBtn) {
         event.preventDefault();
         open(detailBtn.getAttribute("data-detail-id"));
         return;
       }
-      if (event.target.closest("[data-detail-pdf]")) {
+      if (target.closest("[data-detail-pdf]")) {
         downloadPdf();
         return;
       }
-      if (event.target.closest("[data-detail-telegram]")) {
+      if (target.closest("[data-detail-telegram]")) {
         if (!current.package) return;
         var harga = Number(current.package.harga) || 0;
         var total = harga * current.bulan;
@@ -432,9 +432,10 @@
         window.location.href = telegramChat(window.__rizzApp && window.__rizzApp.settings, text);
         return;
       }
-      var option = event.target.closest("[data-bulan]");
-      if (option && byId("detail-modal") && !byId("detail-modal").hidden) {
-        selectBulan(Number(option.getAttribute("data-bulan")));
+      var option = target.closest("[data-bulan]");
+      if (option) {
+        var overlay = byId("detail-modal");
+        if (overlay && !overlay.hidden) selectBulan(Number(option.getAttribute("data-bulan")));
       }
     });
   }
