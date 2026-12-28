@@ -170,7 +170,7 @@ Catatan:
    - **Root Directory**: `./`
    - **Environment Variables**: **tidak ada** (intinya tidak memakai env)
 4. **Deploy**. Situs muncul di `https://<nama-project>.vercel.app`.
-5. Kalau domain `rizzcellvps.vercel.app` diinginkan, atur **Settings > Domains** dengan nama project/domain tersebut (Vercel memberi subdomain `*.vercel.app` berdasarkan nama project).
+5. Kalau domain `buyvps.vercel.app` diinginkan, atur **Settings > Domains** dengan nama project/domain tersebut (Vercel memberi subdomain `*.vercel.app` berdasarkan nama project).
 6. `/admin` langsung tersedia di `https://<domain>/admin` (file `admin/index.html`).
 
 `vercel.json` **tidak diperlukan** untuk site statis ini. Jangan menambahkan build step Next.js/whatever — ini murni statis. Kalau Anda tetap ingin menambahkan `vercel.json`, cukup untuk opsi lain, bukan untuk deploy dasar.
@@ -318,4 +318,4 @@ Jika `APPS_SCRIPT_URL` belum diisi, admin menampilkan error konfigurasi — situ
 - Form kontak tidak ada; semua CTA ke Telegram. Kalau butuh form, tambah sheet `Pesan` dan endpoint `log-pesan`, plus captcha/spam protection.
 - Harga/fitur di `site.js` adalah **default fallback** saat sheet tidak bisa diakses; sumber tetap sheet.
 - Tidak ada backend pembayaran, panel klien, atau dashboard pelanggan.
-- Domain produksi `rizzcellvps.vercel.app` perlu disetel di Vercel Domains; nama project Vercel menentukan subdomain `*.vercel.app`.
+- Domain produksi `buyvps.vercel.app` perlu disetel di Vercel Domains; nama project Vercel menentukan subdomain `*.vercel.app`.

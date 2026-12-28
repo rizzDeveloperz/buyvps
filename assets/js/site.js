@@ -59,7 +59,7 @@
     seo_title: "FADIRA HOST — Premium VPS di Montréal",
     seo_description: "VPS premium di Montréal untuk website, API, bot, dan database. RAM, vCPU, dan NVMe sesuai kebutuhan, jaringan 10 Gbps, DDoS protection.",
     seo_og_image: "assets/img/og-default.png",
-    seo_site_url: "https://rizzcellvps.vercel.app/",
+    seo_site_url: "https://buyvps.vercel.app/",
     admin_username: "",
     admin_password: ""
   };
