@@ -21,7 +21,7 @@ Situs publik memakai design system baru di `assets/css/styles.css`:
 - **Promo rail**: strip vertikal di sisi kanan yang slide otomatis (gaya marketplace). Hover expands jadi kartu paket lengkap. Di bawah 1280px rail disembunyikan dan digantikan **mobile sticky CTA**.
 - **Marquee ticker** di bawah header berisi claim infrastruktur (10 Gbps, ECC, NVMe, DDoS, dst).
 - **Bento grid** "Kenapa sini" di homepage, plus scroll reveal, back-to-top, dan grain overlay.
-- **Favicon/ikon**: wordmark **FADIRA HOST** dibuat sebagai path SVG (font-independent) + PNG 32/180/192/512 + OG image 1200×630. Regenerasi: `python3 tools/make-brand-assets.py` (lihat `tools/README.md`).
+- **Favicon/ikon**: wordmark **FADIRA HOST** dibuat sebagai path SVG (font-independent) + PNG 32/180/192/512 + OG image 1200×630.
 - Halaman `/admin` sengaja memakai `assets/css/admin.css` (CSS lama, terisolasi) agar panel admin tidak ikut berubah.
 
 Tidak ada dependensi runtime baru: semua murni HTML/CSS/JS.
@@ -45,7 +45,6 @@ Tidak ada dependensi runtime baru: semua murni HTML/CSS/JS.
 │       └── ui.js               # marquee, promo rail, mobile CTA, back-to-top
 ├── admin/
 │   └── index.html              # /admin
-├── tools/                      # skrip regenerasi aset brand + validasi HTML
 ├── Code.gs                     # API Google Apps Script
 └── README.md
 ```
