@@ -202,7 +202,7 @@
     text("dc-story", data.datacenter_story || DEFAULT_SETELAN.datacenter_story);
     text("about-story-text", data.about_story || DEFAULT_SETELAN.about_story);
 
-    text("year", String(new Date().getFullYear()));
+    text("year", "2027");
 
     var telegram = telegramUrl(data);
     document.querySelectorAll("[data-telegram]").forEach(function (link) {
