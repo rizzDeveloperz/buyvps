@@ -8,6 +8,7 @@
   var DEFAULT_TELEGRAM = "https://t.me/seiiz_1";
 
   var TABS = [
+    { id: "summary", label: "Ringkasan" },
     { id: "paket", label: "Paket" },
     { id: "kategori", label: "Kategori" },
     { id: "halaman", label: "Halaman" },
@@ -289,6 +290,7 @@
     if (!wrap) return;
     wrap.replaceChildren();
     var builders = {
+      summary: summaryPanel,
       paket: packagePanel,
       kategori: categoryPanel,
       halaman: pagePanel,
@@ -320,6 +322,99 @@
   }
 
 
+
+  function summaryPanel() {
+    var wrap = el("div", "admin-layout");
+    var col = el("div", "summary-col");
+
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Ringkasan & monitoring"));
+    head.appendChild(button("Perbarui data", "btn btn-ghost btn-small", function () {
+      loadAll();
+      toast("Data disegarkan.");
+    }));
+    col.appendChild(head);
+
+    var note = el("p", "summary-note",
+      "Semua angka di bawah dibaca langsung dari Google Sheet lewat Apps Script. Tidak ada data yang disimpan di browser.");
+    col.appendChild(note);
+
+    var paketCount = state.packages.length;
+    var activePaket = state.packages.filter(function (p) { return p.aktif !== false; }).length;
+    var pageActive = state.pages.filter(function (p) { return p.status === "active" && p.aktif !== false; }).length;
+    var baru = state.messages.filter(function (m) { return String(m.status || "") === "baru"; }).length;
+    var lastMsg = state.messages.length ? state.messages[0].timestamp : "";
+
+    var stats = el("div", "summary-grid");
+    function stat(label, value, sub) {
+      var card = el("div", "stat-card");
+      card.appendChild(el("p", "stat-card__label", label));
+      card.appendChild(el("p", "stat-card__value", value));
+      if (sub) card.appendChild(el("p", "stat-card__sub", sub));
+      return card;
+    }
+    stats.appendChild(stat("Paket", String(paketCount), activePaket + " aktif"));
+    stats.appendChild(stat("Halaman", String(state.pages.length), pageActive + " aktif"));
+    stats.appendChild(stat("Pesan baru", String(baru), state.messages.length + " total"));
+    stats.appendChild(stat("Kategori", String(state.categories.length), state.faq.length + " FAQ / " + state.usecases.length + " pengguna"));
+    col.appendChild(stats);
+
+    var mon = el("div", "monitoring-grid");
+    function row(name, count, detail, ok) {
+      var line = el("div", "mon-row");
+      var left = el("div", "mon-row__left");
+      var dot = el("span", "mon-dot" + (ok ? " is-ok" : " is-warn"));
+      left.appendChild(dot);
+      left.appendChild(el("div", "mon-row__text", name));
+      line.appendChild(left);
+      var right = el("div", "mon-row__right");
+      right.appendChild(el("span", "mon-row__count", String(count)));
+      if (detail) right.appendChild(el("span", "mon-row__detail", detail));
+      line.appendChild(right);
+      mon.appendChild(line);
+    }
+    row("Paket", paketCount, activePaket + " aktif", true);
+    row("Kategori", state.categories.length, "", state.categories.length > 0);
+    row("Halaman", state.pages.length, pageActive + " aktif", true);
+    row("FAQ", state.faq.length, "", state.faq.length > 0);
+    row("Pengguna (use case)", state.usecases.length, "", state.usecases.length > 0);
+    row("Pesan", state.messages.length, baru + " baru", true);
+    row("Setelan", Object.keys(state.settings || {}).length, "", Object.keys(state.settings || {}).length > 0);
+    col.appendChild(mon);
+
+    var refresh = el("div", "summary-foot");
+    refresh.appendChild(el("span", "mono-label",
+      "Pesan terakhir: " + (lastMsg ? String(lastMsg) : "belum ada")));
+    col.appendChild(refresh);
+
+    wrap.appendChild(col);
+
+    var side = el("div", "summary-side");
+    var recentHead = el("div", "panel-head");
+    recentHead.appendChild(el("h3", null, "Pesan terbaru"));
+    side.appendChild(recentHead);
+
+    var recent = el("div", "recent-list");
+    if (!state.messages.length) {
+      recent.appendChild(emptyState("Belum ada pesan. Pesan dari kontak akan muncul di sini."));
+    } else {
+      state.messages.slice(0, 6).forEach(function (m) {
+        var item = el("div", "recent-item");
+        var top = el("div", "recent-item__top");
+        top.appendChild(el("strong", null, m.nama || "Tanpa nama"));
+        var badge = el("span", "badge" + (String(m.status || "") === "baru" ? " badge--new" : ""), String(m.status || "-"));
+        top.appendChild(badge);
+        item.appendChild(top);
+        item.appendChild(el("div", "recent-item__meta",
+          (m.paket || "Tanpa paket") + " · " + (m.telegram || "-")));
+        item.appendChild(el("div", "recent-item__body", String(m.pesan || "").slice(0, 160)));
+        side.appendChild(item);
+      });
+    }
+    wrap.appendChild(side);
+
+    return wrap;
+  }
 
   function packagePanel() {
     var wrap = el("div", "admin-layout");
