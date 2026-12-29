@@ -70,6 +70,7 @@
     viewport.appendChild(progress);
     host.appendChild(viewport);
 
+    var slidesEls = track.querySelectorAll(".carousel__slide");
     var current = 0;
     var DURATION = 5200;
     var tickId = null;
@@ -80,6 +81,9 @@
     function go(idx) {
       current = ((idx % slides.length) + slides.length) % slides.length;
       track.style.transform = "translate3d(-" + current * 100 + "%, 0, 0)";
+      slidesEls.forEach(function (slide, i) {
+        slide.classList.toggle("is-active", i === current);
+      });
     }
 
     function restartProgress() {

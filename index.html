@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css?v=16">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=17">
 
   <script>
     (function () {
@@ -35,14 +35,14 @@
             el.classList.add("is-visible");
           });
         }
-      }, 4000);
+      }, 12000);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("motion-ready");
       }
     })();
   </script>
   <script src="/config.js"></script>
-  <link rel="stylesheet" href="/assets/css/gate.css?v=2">
+  <link rel="stylesheet" href="/assets/css/gate.css?v=3">
   <script>
     (function () {
       document.documentElement.classList.add("site-loading");
@@ -53,9 +53,18 @@
       document.documentElement.appendChild(gate);
       window.__rizzGateReady = function () {
         clearTimeout(window.__rizzGateTimer);
-        gate.hidden = true;
         document.documentElement.classList.remove("site-loading");
         document.documentElement.setAttribute("data-ready", "true");
+        var finish = function () {
+          gate.hidden = true;
+          gate.classList.remove("is-leaving");
+        };
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          finish();
+          return;
+        }
+        gate.classList.add("is-leaving");
+        window.setTimeout(finish, 480);
       };
       window.__rizzGateError = function (message) {
         clearTimeout(window.__rizzGateTimer);
@@ -112,8 +121,19 @@
           <p class="hero-note" id="hero-note" data-reveal style="--reveal-delay: 240ms">Tanpa kontrak minimum · SSH/SFTP · Support 24/7 via Telegram</p>
         </div>
 
-        <aside class="dossier" aria-label="Ringkasan infrastruktur" data-reveal style="--reveal-delay: 100ms">
+        <aside class="dossier" aria-label="Ringkasan infrastruktur" data-reveal="pop" style="--reveal-delay: 100ms">
           <span class="dossier-sticker" aria-hidden="true">GAS<br>ORDER</span>
+          <div class="spin-stamp" aria-hidden="true">
+            <svg class="spin-stamp__ring" viewBox="0 0 120 120">
+              <defs>
+                <path id="stamp-ring" d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0"></path>
+              </defs>
+              <text><textPath href="#stamp-ring" startOffset="0">PREMIUM VPS · MONTRÉAL · 10 GBPS · 99.9% UPTIME</textPath></text>
+            </svg>
+            <svg class="spin-stamp__mark" viewBox="0 0 40 40" aria-hidden="true">
+              <path d="M20 3v34M3 20h34M8 8l24 24M32 8 8 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path>
+            </svg>
+          </div>
           <div class="dossier-head">
             <span>SYS / OVERVIEW</span>
             <span class="status"><span class="status-dot" aria-hidden="true"></span>OPERATIONAL</span>
@@ -292,9 +312,9 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/assets/js/motion.js?v=6"></script>
+  <script src="/assets/js/motion.js?v=7"></script>
   <script src="/assets/js/site.js?v=10"></script>
-  <script src="/assets/js/ui.js?v=6"></script>
+  <script src="/assets/js/ui.js?v=7"></script>
   <script src="/assets/js/detail.js?v=4"></script>
 </body>
 </html>
