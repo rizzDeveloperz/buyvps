@@ -1,4 +1,4 @@
-
+/* FADIRA HOST — initial data gate */
 html.site-loading body > * {
   visibility: hidden;
 }
@@ -10,8 +10,8 @@ html.site-loading body > * {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #0a0a0b;
-  color: #f5f2ea;
+  background: #f2eee4;
+  color: #121110;
 }
 
 #site-gate[hidden] {
@@ -19,18 +19,35 @@ html.site-loading body > * {
 }
 
 .site-gate-card {
-  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(380px, 100%);
+  padding: 30px 26px;
+  border: 2px solid #121110;
+  border-radius: 22px;
+  background: #fbf8f0;
+  box-shadow: 7px 7px 0 #121110;
   text-align: center;
+}
+
+.site-gate-card p {
+  margin: 0;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  line-height: 1.7;
+  text-transform: uppercase;
+  color: #6d675c;
 }
 
 .site-gate-spinner {
   width: 34px;
   height: 34px;
-  margin: 0 auto 18px;
-  border: 3px solid rgba(245, 242, 234, 0.2);
-  border-top-color: #f5f2ea;
+  border: 3px solid rgba(18, 17, 16, 0.16);
+  border-top-color: #121110;
   border-radius: 50%;
-  animation: site-gate-spin 0.8s linear infinite;
+  animation: site-gate-spin 0.75s linear infinite;
 }
 
 #site-gate.is-error .site-gate-spinner {
@@ -38,22 +55,31 @@ html.site-loading body > * {
 }
 
 #site-gate.is-error .site-gate-card h1 {
-  margin: 0 0 10px;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-size: 34px;
-  line-height: 1.05;
+  margin: 0;
+  font-family: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #121110;
 }
 
 #site-gate.is-error .site-gate-card p {
-  margin: 0 0 20px;
-  color: rgba(245, 242, 234, 0.72);
-  line-height: 1.6;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  color: #6d675c;
 }
 
 @keyframes site-gate-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .site-gate-spinner { animation: none; }
+  .site-gate-spinner {
+    animation: none;
+  }
 }

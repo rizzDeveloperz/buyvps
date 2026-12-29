@@ -180,7 +180,8 @@
     wrap.id = "mobile-cta";
     wrap.appendChild(el("span", null, "Butuh rekomendasi?"));
     var link = el("a", "btn btn-primary", settings.telegram_label || "Chat Telegram");
-    link.href = settings.telegram_url || DEFAULT_TELEGRAM;
+    var tgUrl = String(settings.telegram_url || DEFAULT_TELEGRAM).trim();
+    link.href = /^https?:\/\//i.test(tgUrl) ? tgUrl : "https://" + tgUrl.replace(/^\/+/, "");
     link.target = "_blank";
     link.rel = "noopener";
     wrap.appendChild(link);

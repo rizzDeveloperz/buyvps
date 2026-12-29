@@ -179,6 +179,7 @@
     byId("admin-view").hidden = true;
     byId("login-view").hidden = false;
     byId("admin-status").textContent = "Belum masuk";
+    byId("admin-status").setAttribute("data-state", "off");
     window.scrollTo({ top: 0, behavior: "instant" });
     window.setTimeout(function () {
       byId("username").focus({ preventScroll: true });
@@ -190,6 +191,7 @@
     byId("login-view").hidden = true;
     byId("admin-view").hidden = false;
     byId("admin-status").textContent = "Session aktif";
+    byId("admin-status").setAttribute("data-state", "on");
     window.scrollTo({ top: 0, behavior: "instant" });
     renderTabs();
     loadAll();
@@ -316,7 +318,8 @@
     var item = el("div", "admin-list-item");
     var head = el("div", "admin-list-item-summary");
     head.appendChild(el("strong", null, title));
-    if (meta) item.appendChild(head), item.appendChild(el("div", "admin-list-item-meta", meta));
+    item.appendChild(head);
+    if (meta) item.appendChild(el("div", "admin-list-item-meta", meta));
     if (actions) item.appendChild(actions);
     return item;
   }
