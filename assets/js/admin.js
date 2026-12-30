@@ -324,6 +324,50 @@
     return item;
   }
 
+  function dataTable(label, headers) {
+    var wrap = el("div", "admin-table-wrap");
+    var table = el("table", "admin-data-table");
+    table.setAttribute("aria-label", label);
+    var head = el("thead");
+    var headRow = el("tr");
+    headers.forEach(function (labelText) {
+      var heading = el("th", null, labelText);
+      heading.setAttribute("scope", "col");
+      headRow.appendChild(heading);
+    });
+    head.appendChild(headRow);
+    var body = el("tbody");
+    table.appendChild(head);
+    table.appendChild(body);
+    wrap.appendChild(table);
+    return { wrap: wrap, body: body, columnCount: headers.length };
+  }
+
+  function appendTableRow(body, values) {
+    var row = el("tr");
+    values.forEach(function (value) {
+      var cell = el("td");
+      if (value && value.nodeType === 1) cell.appendChild(value);
+      else cell.textContent = value == null ? "" : String(value);
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+    return row;
+  }
+
+  function appendTableEmpty(table, message) {
+    var row = el("tr");
+    var cell = el("td");
+    cell.colSpan = table.columnCount;
+    cell.appendChild(emptyState(message));
+    row.appendChild(cell);
+    table.body.appendChild(row);
+  }
+
+  function tableActions() {
+    return el("div", "admin-table-actions");
+  }
+
 
 
   function summaryPanel() {
@@ -431,13 +475,13 @@
     }));
     listCol.appendChild(head);
 
-    var list = el("div", "admin-list");
+    var table = dataTable("Daftar paket", ["Paket", "Harga / bulan", "Kategori", "Status", "Aksi"]);
     if (!state.packages.length) {
-      list.appendChild(emptyState("Belum ada paket. Tambahkan paket pertama di kolom editor."));
+      appendTableEmpty(table, "Belum ada paket. Tambahkan paket pertama di kolom editor.");
     } else {
       state.packages.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
-          var actions = el("div", "row-actions");
+          var actions = tableActions();
           actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
             state.editingPackageId = item.id;
             renderTab();
@@ -449,13 +493,19 @@
             deletePackage(item.id);
           }));
 
-          var meta = formatRp(item.harga) + " · " + (item.kategori && item.kategori.nama || "Umum") +
-            " · " + (item.aktif ? "Aktif" : "Nonaktif");
-
-          list.appendChild(listItem(item.nama || "Paket", meta, actions));
+          var name = el("div", "admin-table-primary");
+          name.appendChild(el("strong", null, item.nama || "Paket"));
+          if (item.deskripsi) name.appendChild(el("span", "admin-table-secondary", item.deskripsi));
+          appendTableRow(table.body, [
+            name,
+            formatRp(item.harga),
+            item.kategori && item.kategori.nama || "Umum",
+            el("span", "pill" + (item.aktif ? " pill--acid" : " pill--muted"), item.aktif ? "Aktif" : "Nonaktif"),
+            actions
+          ]);
         });
     }
-    listCol.appendChild(list);
+    listCol.appendChild(table.wrap);
     wrap.appendChild(listCol);
 
     var selected = state.packages.filter(function (item) { return item.id === state.editingPackageId; })[0] || null;
@@ -593,16 +643,16 @@
     }));
     listCol.appendChild(head);
 
-    var list = el("div", "admin-list");
+    var table = dataTable("Daftar kategori", ["Kategori", "Slug", "Paket", "Aksi"]);
     if (!state.categories.length) {
-      list.appendChild(emptyState("Belum ada kategori."));
+      appendTableEmpty(table, "Belum ada kategori.");
     } else {
       state.categories.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
           var count = state.packages.filter(function (pkg) {
             return pkg.kategori && (pkg.kategori.id === item.id || pkg.kategori.slug === item.id);
           }).length;
-          var actions = el("div", "row-actions");
+          var actions = tableActions();
           actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
             state.editingCategoryId = item.id;
             renderTab();
@@ -610,10 +660,10 @@
           actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
             deleteCategory(item.id);
           }));
-          list.appendChild(listItem(item.nama, item.slug + " · " + count + " paket", actions));
+          appendTableRow(table.body, [item.nama, item.slug, count, actions]);
         });
     }
-    listCol.appendChild(list);
+    listCol.appendChild(table.wrap);
     wrap.appendChild(listCol);
 
     var selected = state.categories.filter(function (item) { return item.id === state.editingCategoryId; })[0] || null;
@@ -711,27 +761,41 @@
   }
 
   function pagePanel() {
-    var wrap = el("div");
-
-    var picker = el("div", "page-picker");
-    picker.appendChild(button("Tambah halaman", "btn btn-primary btn-small", function () {
+    var wrap = el("div", "admin-layout page-admin-layout");
+    var listCol = el("div");
+    var head = el("div", "panel-head");
+    head.appendChild(el("h3", null, "Daftar halaman"));
+    head.appendChild(button("Tambah halaman", "btn btn-primary btn-small", function () {
       state.newPage = true;
       state.editingPageSlug = null;
       renderTab();
     }));
+    listCol.appendChild(head);
+
+    var table = dataTable("Daftar halaman", ["Halaman", "Slug", "Status", "Aksi"]);
     if (!state.pages.length) {
-      picker.appendChild(emptyState("Belum ada halaman."));
+      appendTableEmpty(table, "Belum ada halaman.");
     } else {
       state.pages.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
-          picker.appendChild(button(item.nama, "btn btn-ghost btn-small", function () {
+          var actions = tableActions();
+          actions.appendChild(button("Pilih", "btn btn-ghost btn-small", function () {
             state.newPage = false;
             state.editingPageSlug = item.slug;
             renderTab();
           }));
+          var status = item.aktif === false ? "Nonaktif" : (item.status || "Active");
+          var isActive = String(status).toLowerCase() === "active";
+          appendTableRow(table.body, [
+            item.nama || "Tanpa nama",
+            item.slug,
+            el("span", "pill" + (isActive ? " pill--acid" : " pill--muted"), status),
+            actions
+          ]);
         });
     }
-    wrap.appendChild(picker);
+    listCol.appendChild(table.wrap);
+    wrap.appendChild(listCol);
 
     var selected = state.newPage ? null : (state.pages.filter(function (item) { return item.slug === state.editingPageSlug; })[0] || state.pages[0] || null);
     var editor = el("div", "admin-editor");
@@ -853,13 +917,13 @@
     }));
     listCol.appendChild(head);
 
-    var list = el("div", "admin-list");
+    var table = dataTable("Daftar FAQ", ["Pertanyaan", "Urutan", "Status", "Aksi"]);
     if (!state.faq.length) {
-      list.appendChild(emptyState("Belum ada FAQ."));
+      appendTableEmpty(table, "Belum ada FAQ.");
     } else {
       state.faq.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
-          var actions = el("div", "row-actions");
+          var actions = tableActions();
           actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
             state.editingFaqId = item.id;
             renderTab();
@@ -867,10 +931,18 @@
           actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
             deleteFaq(item.id);
           }));
-          list.appendChild(listItem(item.q, item.a ? item.a.slice(0, 140) + "…" : "", actions));
+          var question = el("div", "admin-table-primary");
+          question.appendChild(el("strong", null, item.q || "Tanpa pertanyaan"));
+          if (item.a) question.appendChild(el("span", "admin-table-secondary", item.a.slice(0, 140) + (item.a.length > 140 ? "…" : "")));
+          appendTableRow(table.body, [
+            question,
+            item.urutan == null ? "—" : item.urutan,
+            el("span", "pill" + (item.aktif === false ? " pill--muted" : " pill--acid"), item.aktif === false ? "Nonaktif" : "Aktif"),
+            actions
+          ]);
         });
     }
-    listCol.appendChild(list);
+    listCol.appendChild(table.wrap);
     wrap.appendChild(listCol);
 
     var selected = state.faq.filter(function (item) { return item.id === state.editingFaqId; })[0] || null;
@@ -959,13 +1031,13 @@
     }));
     listCol.appendChild(head);
 
-    var list = el("div", "admin-list");
+    var table = dataTable("Daftar kebutuhan", ["Kebutuhan", "Urutan", "Status", "Aksi"]);
     if (!state.usecases.length) {
-      list.appendChild(emptyState("Belum ada kebutuhan."));
+      appendTableEmpty(table, "Belum ada kebutuhan.");
     } else {
       state.usecases.slice().sort(function (a, b) { return Number(a.urutan || 0) - Number(b.urutan || 0); })
         .forEach(function (item) {
-          var actions = el("div", "row-actions");
+          var actions = tableActions();
           actions.appendChild(button("Edit", "btn btn-ghost btn-small", function () {
             state.editingUseCaseId = item.id;
             renderTab();
@@ -973,10 +1045,18 @@
           actions.appendChild(button("Hapus", "btn btn-danger btn-small", function () {
             deleteUseCase(item.id);
           }));
-          list.appendChild(listItem(item.nama, item.deskripsi ? item.deskripsi.slice(0, 140) + "…" : "", actions));
+          var description = el("div", "admin-table-primary");
+          description.appendChild(el("strong", null, item.nama || "Tanpa nama"));
+          if (item.deskripsi) description.appendChild(el("span", "admin-table-secondary", item.deskripsi.slice(0, 140) + (item.deskripsi.length > 140 ? "…" : "")));
+          appendTableRow(table.body, [
+            description,
+            item.urutan == null ? "—" : item.urutan,
+            el("span", "pill" + (item.aktif === false ? " pill--muted" : " pill--acid"), item.aktif === false ? "Nonaktif" : "Aktif"),
+            actions
+          ]);
         });
     }
-    listCol.appendChild(list);
+    listCol.appendChild(table.wrap);
     wrap.appendChild(listCol);
 
     var selected = state.usecases.filter(function (item) { return item.id === state.editingUseCaseId; })[0] || null;
@@ -1065,27 +1145,26 @@
     wrap.appendChild(el("p", "panel-hint",
       "Pesan dari form kontak disimpan di sheet Pesan. Tombol ini menampilkan data terbaru; kredensial admin tetap di sheet Setelan."));
 
-    var list = el("div", "message-list");
+    var table = dataTable("Pesan masuk", ["Pesan", "Kontak / paket", "Waktu", "Status"]);
     if (!state.messages.length) {
-      list.appendChild(emptyState("Belum ada pesan. Kirim pertanyaan melalui form kontak di halaman Kontak."));
+      appendTableEmpty(table, "Belum ada pesan. Kirim pertanyaan melalui form kontak di halaman Kontak.");
     } else {
       state.messages.slice().reverse().forEach(function (item) {
-        var box = el("div", "message-item");
-        var top = el("div", "message-item-head");
-        top.appendChild(el("strong", null, item.nama || "Tanpa nama"));
-        top.appendChild(el("span", "pill pill--muted", item.status || "baru"));
-        box.appendChild(top);
-
-        var meta = el("div", "message-item-meta");
-        meta.textContent = String(item.timestamp || "") + " · " + (item.telegram || "-") +
-          (item.paket ? " · " + item.paket : "") + " · " + (item.id || "");
-        box.appendChild(meta);
-
-        box.appendChild(el("p", null, item.pesan || ""));
-        list.appendChild(box);
+        var message = el("div", "admin-table-primary");
+        message.appendChild(el("strong", null, item.nama || "Tanpa nama"));
+        if (item.pesan) message.appendChild(el("span", "admin-table-secondary", item.pesan));
+        var contact = el("div", "admin-table-primary");
+        contact.appendChild(el("span", null, item.telegram || "—"));
+        if (item.paket) contact.appendChild(el("span", "admin-table-secondary", item.paket));
+        appendTableRow(table.body, [
+          message,
+          contact,
+          item.timestamp || "—",
+          el("span", "pill pill--muted", item.status || "baru")
+        ]);
       });
     }
-    wrap.appendChild(list);
+    wrap.appendChild(table.wrap);
     return wrap;
   }
 
