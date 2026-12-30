@@ -1,7 +1,8 @@
 /* ==========================================================================
-   FADIRA HOST — motion layer (rev 4)
-   Scroll choreography, kinetic headline, magnetic buttons, card tilt,
-   parallax details, marquee scroll-skew. Progressive enhancement only:
+   FADIRA HOST — motion layer (rev 5)
+   Full-site choreography: ambient canvas backdrop, trailing cursor, page
+   curtains, kinetic headlines, count-ups, reveal staging, magnetic buttons,
+   card tilt, scroll parallax, marquee skew. Progressive enhancement only:
    content stays fully visible without JS and with reduced-motion.
    ========================================================================== */
 
@@ -21,7 +22,7 @@
 
   var revealObserver = null;
   var scanQueued = false;
-  var startQueued = false;
+  var started = false;
 
   /* --------------------------------------------------------------------
      Helpers
@@ -37,6 +38,11 @@
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+  }
+
+  function wrapUnit(value) {
+    var span = 1.16;
+    return ((value % span) + span) % span - 0.08;
   }
 
   function setDelayOnce(element, ms) {
@@ -55,21 +61,6 @@
     }
     element.setAttribute("data-reveal-bound", "true");
     revealObserver.observe(element);
-  }
-
-  function markReveal(element, variant, delayMs) {
-    if (!element) {
-      return;
-    }
-    if (!element.hasAttribute("data-reveal")) {
-      element.setAttribute("data-reveal", variant || "up");
-    } else if (variant && !element.getAttribute("data-reveal")) {
-      element.setAttribute("data-reveal", variant);
-    }
-    if (delayMs != null) {
-      setDelayOnce(element, delayMs);
-    }
-    observeReveal(element);
   }
 
   /* --------------------------------------------------------------------
@@ -120,7 +111,79 @@
   }
 
   /* --------------------------------------------------------------------
-     2. Reveal engine + auto stagger
+     2. Count-up numbers
+     -------------------------------------------------------------------- */
+  function tagCounters() {
+    if (isAdmin) {
+      return;
+    }
+    document.querySelectorAll(".trust-grid strong, .dossier-list dd, .canada__data dd").forEach(function (element) {
+      if (element.getAttribute("data-count-tagged") === "true") {
+        return;
+      }
+      var text = (element.textContent || "").trim();
+      var match = /^(\d+(?:\.\d+)?)([^\d/]*)$/.exec(text);
+      if (!match) {
+        return;
+      }
+      var value = parseFloat(match[1]);
+      if (!isFinite(value) || value <= 0) {
+        return;
+      }
+      element.setAttribute("data-count-tagged", "true");
+      element.setAttribute("data-count", "true");
+      element.setAttribute("data-count-to", match[1]);
+      element.setAttribute("data-count-suffix", match[2] || "");
+    });
+  }
+
+  function runCounter(element) {
+    if (element.getAttribute("data-count-done") === "true" || element.getAttribute("data-count-started") === "true") {
+      return;
+    }
+    element.setAttribute("data-count-started", "true");
+    var targetText = element.getAttribute("data-count-to") || "0";
+    var suffix = element.getAttribute("data-count-suffix") || "";
+    var target = parseFloat(targetText);
+    var dot = targetText.indexOf(".");
+    var decimals = dot >= 0 ? targetText.length - dot - 1 : 0;
+    var duration = 950;
+    var startTime = null;
+
+    function tick(now) {
+      if (startTime === null) {
+        startTime = now;
+      }
+      var progress = Math.min(1, (now - startTime) / duration);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = (target * eased).toFixed(decimals) + suffix;
+      if (progress < 1) {
+        window.requestAnimationFrame(tick);
+      } else {
+        element.textContent = targetText + suffix;
+        element.setAttribute("data-count-done", "true");
+      }
+    }
+
+    window.requestAnimationFrame(tick);
+  }
+
+  function startCounters(scope) {
+    if (!scope || !scope.querySelectorAll) {
+      return;
+    }
+    var nodes = [];
+    if (scope.matches && scope.matches("[data-count]")) {
+      nodes.push(scope);
+    }
+    scope.querySelectorAll("[data-count]").forEach(function (node) {
+      nodes.push(node);
+    });
+    nodes.forEach(runCounter);
+  }
+
+  /* --------------------------------------------------------------------
+     3. Reveal engine + auto stagger + structure staging
      -------------------------------------------------------------------- */
   var revealGroups = [
     { selector: ".trust-grid > div", variant: "pop", step: 70 },
@@ -134,13 +197,13 @@
     { selector: ".about-process > div", variant: "pop", step: 80 },
     { selector: ".contact-grid .contact-panel", variant: "up", step: 110 },
     { selector: ".canada__copy > [data-reveal]", variant: null, step: 65 },
-    { selector: ".faq-head", variant: "left" },
-    { selector: ".about-story > div:nth-child(2)", variant: "right" }
+    { selector: ".faq-head", variant: "left" }
   ];
 
   var variantMap = {
     ".dossier": "pop",
     ".canada__visual": "scale",
+    ".canada__copy h2": "left",
     ".usecase": "pop"
   };
 
@@ -150,11 +213,88 @@
       return;
     }
 
-    // These wrappers contain individually staggered children; let the
-    // children handle the entrance so the stagger is actually visible.
+    // Reveal wrappers that hide children; let the children stage themselves.
     document.querySelectorAll(".trust-grid[data-reveal], .faq-list[data-reveal]").forEach(function (node) {
       node.removeAttribute("data-reveal");
     });
+
+    // Section headers: copy slides from the left, aside from the right.
+    document.querySelectorAll(".section-head[data-reveal]").forEach(function (head) {
+      head.removeAttribute("data-reveal");
+      var copy = head.firstElementChild;
+      if (copy) {
+        if (!copy.hasAttribute("data-reveal")) {
+          copy.setAttribute("data-reveal", "left");
+        }
+        observeReveal(copy);
+      }
+      var aside = null;
+      [].forEach.call(head.children, function (child) {
+        if (child.classList && child.classList.contains("section-aside")) {
+          aside = child;
+        }
+      });
+      if (aside) {
+        aside.setAttribute("data-reveal", "right");
+        setDelayOnce(aside, 70);
+        observeReveal(aside);
+      }
+    });
+
+    // CTA band: copy left, button pops.
+    document.querySelectorAll(".cta-inner[data-reveal]").forEach(function (inner) {
+      inner.removeAttribute("data-reveal");
+      var copy = inner.firstElementChild;
+      if (copy) {
+        if (!copy.hasAttribute("data-reveal")) {
+          copy.setAttribute("data-reveal", "left");
+        }
+        observeReveal(copy);
+      }
+      var button = inner.querySelector(".btn");
+      if (button) {
+        if (!button.hasAttribute("data-reveal")) {
+          button.setAttribute("data-reveal", "pop");
+        }
+        setDelayOnce(button, 120);
+        observeReveal(button);
+      }
+    });
+
+    // Footer columns stagger; the links inside get their own cascade.
+    document.querySelectorAll(".footer-grid[data-reveal]").forEach(function (grid) {
+      grid.removeAttribute("data-reveal");
+      [].forEach.call(grid.children, function (child, index) {
+        if (!child.hasAttribute("data-reveal")) {
+          child.setAttribute("data-reveal", "up");
+        }
+        setDelayOnce(child, index * 90);
+        observeReveal(child);
+      });
+    });
+
+    // About story: headline column left, story column right.
+    var story = document.querySelector(".about-story");
+    if (story) {
+      var storyCols = story.children;
+      if (storyCols[0]) {
+        var storyHeading = storyCols[0].querySelector("h2[data-reveal]");
+        if (storyHeading) {
+          storyHeading.removeAttribute("data-reveal");
+        }
+        if (!storyCols[0].hasAttribute("data-reveal")) {
+          storyCols[0].setAttribute("data-reveal", "left");
+        }
+        observeReveal(storyCols[0]);
+      }
+      if (storyCols[1]) {
+        if (!storyCols[1].hasAttribute("data-reveal")) {
+          storyCols[1].setAttribute("data-reveal", "right");
+        }
+        setDelayOnce(storyCols[1], 110);
+        observeReveal(storyCols[1]);
+      }
+    }
 
     Object.keys(variantMap).forEach(function (selector) {
       document.querySelectorAll(selector).forEach(function (node) {
@@ -179,11 +319,12 @@
       });
     });
 
+    tagCounters();
     document.querySelectorAll("[data-reveal]").forEach(observeReveal);
   }
 
   /* --------------------------------------------------------------------
-     3. Magnetic buttons & card tilt
+     4. Magnetic buttons & card tilt
      -------------------------------------------------------------------- */
   function bindMagnetic(element) {
     if (!element || element.getAttribute("data-magnetic-bound") === "true") {
@@ -286,12 +427,16 @@
     if (isAdmin || reduceMotion || !finePointer) {
       return;
     }
-    document.querySelectorAll("a.btn, button.btn, .filter-chip").forEach(bindMagnetic);
-    document.querySelectorAll(".plan, .usecase, .canada__visual").forEach(bindTilt);
+    document
+      .querySelectorAll("a.btn, button.btn, .filter-chip, .detail-option, .detail-close")
+      .forEach(bindMagnetic);
+    document
+      .querySelectorAll(".plan, .usecase, .canada__visual, .trust-grid > div, .about-values > div, .dc-specs > div")
+      .forEach(bindTilt);
   }
 
   /* --------------------------------------------------------------------
-     4. Scroll choreography (progress, header, parallax, marquee skew)
+     5. Scroll choreography (progress, header, parallax, marquee skew)
      -------------------------------------------------------------------- */
   function initScrollFx() {
     var bar = document.querySelector(".progress-bar");
@@ -365,7 +510,300 @@
   }
 
   /* --------------------------------------------------------------------
-     5. Scan loop for dynamically rendered content
+     6. Scroll cue
+     -------------------------------------------------------------------- */
+  function initScrollCue() {
+    if (isAdmin || reduceMotion) {
+      return;
+    }
+    var host = document.querySelector(".hero") || document.querySelector(".page-hero");
+    if (!host || host.querySelector(".scroll-cue")) {
+      return;
+    }
+    var cue = document.createElement("div");
+    cue.className = "scroll-cue";
+    cue.setAttribute("aria-hidden", "true");
+    cue.innerHTML = '<span class="scroll-cue__label">Scroll</span><span class="scroll-cue__track"></span>';
+    host.appendChild(cue);
+  }
+
+  /* --------------------------------------------------------------------
+     7. Page transition curtain
+     -------------------------------------------------------------------- */
+  function initPageTransitions() {
+    if (isAdmin || reduceMotion) {
+      return;
+    }
+    var overlay = document.createElement("div");
+    overlay.className = "page-transition";
+    overlay.setAttribute("aria-hidden", "true");
+    overlay.innerHTML = '<div class="page-transition__inner"><span class="page-transition__brand">FADIRA HOST</span><span class="page-transition__tag">Bentar, pindah halaman…</span></div>';
+    document.body.appendChild(overlay);
+
+    var leaving = false;
+
+    window.addEventListener("pageshow", function () {
+      leaving = false;
+      overlay.classList.remove("is-active");
+    });
+
+    document.addEventListener("click", function (event) {
+      if (leaving || event.defaultPrevented) {
+        return;
+      }
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      var anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+      if (!anchor) {
+        return;
+      }
+      if (anchor.hasAttribute("download")) {
+        return;
+      }
+      var target = anchor.getAttribute("target");
+      if (target && target !== "_self") {
+        return;
+      }
+      var href = anchor.getAttribute("href");
+      if (!href || href.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(href)) {
+        return;
+      }
+      var url;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch (error) {
+        return;
+      }
+      if (url.origin !== window.location.origin) {
+        return;
+      }
+      if (url.pathname === window.location.pathname && url.search === window.location.search) {
+        return;
+      }
+
+      event.preventDefault();
+      leaving = true;
+      overlay.classList.add("is-active");
+      window.setTimeout(function () {
+        window.location.href = url.href;
+      }, 380);
+    });
+  }
+
+  /* --------------------------------------------------------------------
+     8. Ambient canvas backdrop (flat zine geometry, no glow)
+     -------------------------------------------------------------------- */
+  function initBackdrop() {
+    if (isAdmin || reduceMotion) {
+      return;
+    }
+    var canvas = document.createElement("canvas");
+    canvas.className = "fx-backdrop";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.insertBefore(canvas, document.body.firstChild);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return;
+    }
+
+    var width = 0;
+    var height = 0;
+    var dpr = 1;
+    var shapes = [];
+    var pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+
+    function makeShapes() {
+      var count = Math.max(12, Math.min(38, Math.round((width * height) / 38000)));
+      shapes = [];
+      for (var i = 0; i < count; i += 1) {
+        var roll = Math.random();
+        var type = roll < 0.38 ? "plus" : roll < 0.64 ? "ring" : roll < 0.8 ? "square" : roll < 0.92 ? "asterisk" : "dash";
+        var accent = Math.random() < 0.22;
+        shapes.push({
+          x: Math.random(),
+          y: Math.random(),
+          type: type,
+          size: 3 + Math.random() * 7,
+          alpha: accent ? 0.2 + Math.random() * 0.14 : 0.08 + Math.random() * 0.1,
+          color: accent ? "rgba(255,74,34," : "rgba(18,17,16,",
+          depth: 0.4 + Math.random() * 1.2,
+          vx: (Math.random() - 0.5) * 0.008,
+          vy: (Math.random() - 0.5) * 0.011,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.25,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      makeShapes();
+    }
+
+    function draw(now) {
+      window.requestAnimationFrame(draw);
+      if (document.hidden) {
+        return;
+      }
+      var t = now * 0.001;
+      pointer.x += (pointer.tx - pointer.x) * 0.06;
+      pointer.y += (pointer.ty - pointer.y) * 0.06;
+      var scroll = window.scrollY || root.scrollTop || 0;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (var i = 0; i < shapes.length; i += 1) {
+        var s = shapes[i];
+        var nx = wrapUnit(s.x + s.vx * t + Math.sin(t * 0.2 + s.phase) * 0.02);
+        var ny = wrapUnit(s.y + s.vy * t + Math.cos(t * 0.16 + s.phase) * 0.014 - scroll * 0.000045 * s.depth);
+        var px = nx * width + (pointer.x - 0.5) * s.depth * 30;
+        var py = ny * height + (pointer.y - 0.5) * s.depth * 20;
+        var rot = s.rot + s.vr * t;
+        var size = s.size;
+
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rot);
+        ctx.strokeStyle = s.color + s.alpha.toFixed(2) + ")";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+
+        if (s.type === "plus") {
+          ctx.moveTo(-size, 0);
+          ctx.lineTo(size, 0);
+          ctx.moveTo(0, -size);
+          ctx.lineTo(0, size);
+        } else if (s.type === "ring") {
+          ctx.arc(0, 0, size * 0.78, 0, Math.PI * 2);
+        } else if (s.type === "square") {
+          ctx.rect(-size * 0.62, -size * 0.62, size * 1.24, size * 1.24);
+        } else if (s.type === "asterisk") {
+          for (var k = 0; k < 3; k += 1) {
+            var angle = (Math.PI / 3) * k;
+            ctx.moveTo(Math.cos(angle) * -size, Math.sin(angle) * -size);
+            ctx.lineTo(Math.cos(angle) * size, Math.sin(angle) * size);
+          }
+        } else {
+          ctx.moveTo(-size, 0);
+          ctx.lineTo(size, 0);
+        }
+
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    window.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") {
+        return;
+      }
+      pointer.tx = event.clientX / Math.max(1, width);
+      pointer.ty = event.clientY / Math.max(1, height);
+    }, { passive: true });
+
+    window.addEventListener("resize", resize);
+    resize();
+    window.requestAnimationFrame(draw);
+  }
+
+  /* --------------------------------------------------------------------
+     9. Trailing cursor ring (native pointer stays visible)
+     -------------------------------------------------------------------- */
+  function initCursor() {
+    if (isAdmin || reduceMotion || !finePointer) {
+      return;
+    }
+    var dot = document.createElement("div");
+    var ring = document.createElement("div");
+    dot.className = "fx-cursor-dot";
+    ring.className = "fx-cursor-ring";
+    dot.setAttribute("aria-hidden", "true");
+    ring.setAttribute("aria-hidden", "true");
+    document.body.appendChild(dot);
+    document.body.appendChild(ring);
+    root.classList.add("has-custom-cursor");
+
+    var interactive = "a, button, summary, .filter-chip, .detail-option, .detail-close, input, textarea, select, [role='button']";
+    var tx = window.innerWidth / 2;
+    var ty = window.innerHeight / 2;
+    var ringX = tx;
+    var ringY = ty;
+    var shown = false;
+
+    function show() {
+      if (!shown) {
+        shown = true;
+        dot.classList.add("is-visible");
+        ring.classList.add("is-visible");
+      }
+    }
+
+    function hide() {
+      shown = false;
+      dot.classList.remove("is-visible");
+      ring.classList.remove("is-visible");
+      ring.classList.remove("is-hover");
+      ring.classList.remove("is-down");
+    }
+
+    function frame() {
+      ringX += (tx - ringX) * 0.18;
+      ringY += (ty - ringY) * 0.18;
+      dot.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0)";
+      ring.style.transform = "translate3d(" + ringX.toFixed(1) + "px," + ringY.toFixed(1) + "px,0)";
+      window.requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") {
+        return;
+      }
+      tx = event.clientX;
+      ty = event.clientY;
+      if (!shown) {
+        ringX = tx;
+        ringY = ty;
+      }
+      show();
+      var target = event.target;
+      var hot = target && target.closest ? target.closest(interactive) : null;
+      ring.classList.toggle("is-hover", !!hot);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", function (event) {
+      if (event.pointerType === "touch") {
+        return;
+      }
+      ring.classList.add("is-down");
+    }, { passive: true });
+
+    window.addEventListener("pointerup", function () {
+      ring.classList.remove("is-down");
+    }, { passive: true });
+
+    document.addEventListener("pointerout", function (event) {
+      if (!event.relatedTarget) {
+        hide();
+      }
+    });
+
+    window.addEventListener("blur", hide);
+    window.requestAnimationFrame(frame);
+  }
+
+  /* --------------------------------------------------------------------
+     10. Scan loop for dynamically rendered content
      -------------------------------------------------------------------- */
   function scan() {
     if (scanQueued) {
@@ -393,6 +831,7 @@
         entries.forEach(function (entry) {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
+            startCounters(entry.target);
             revealObserver.unobserve(entry.target);
           }
         });
@@ -404,10 +843,10 @@
   }
 
   function start() {
-    if (startQueued) {
+    if (started) {
       return;
     }
-    startQueued = true;
+    started = true;
 
     if (reduceMotion) {
       root.classList.remove("motion-ready");
@@ -417,6 +856,10 @@
     }
 
     initKinetic();
+    initScrollCue();
+    initPageTransitions();
+    initBackdrop();
+    initCursor();
 
     var hasObserver = initObserver();
     if (hasObserver) {
