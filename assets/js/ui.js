@@ -42,10 +42,10 @@
     if (!host || host.dataset.ready === "true") return;
 
     var slides = [
-      { img: "/assets/img/banner/banner-1.jpg", alt: "10 Gbps unmetered bandwidth" },
-      { img: "/assets/img/banner/banner-2.jpg", alt: "AMD EPYC 7551 / 7551P enterprise processor" },
-      { img: "/assets/img/banner/banner-3.jpg", alt: "DDoS protection aktif 24/7" },
-      { img: "/assets/img/banner/banner-4.jpg", alt: "Enterprise NVMe SSD dengan DDR4 ECC" }
+      { img: "/assets/img/banner/banner-1.jpg", alt: "10 Gbps unmetered bandwidth", caption: "Jaringan 10 Gbps unmetered" },
+      { img: "/assets/img/banner/banner-2.jpg", alt: "AMD EPYC 7551 / 7551P enterprise processor", caption: "AMD EPYC 7551 / 7551P" },
+      { img: "/assets/img/banner/banner-3.jpg", alt: "DDoS protection aktif 24/7", caption: "DDoS protection 24/7" },
+      { img: "/assets/img/banner/banner-4.jpg", alt: "Enterprise NVMe SSD dengan DDR4 ECC", caption: "Enterprise NVMe · DDR4 ECC" }
     ];
 
     var viewport = el("div", "carousel__viewport");
@@ -62,6 +62,10 @@
       img.loading = index === 0 ? "eager" : "lazy";
       img.decoding = "async";
       item.appendChild(img);
+      var meta = el("div", "carousel__meta");
+      meta.appendChild(el("b", null, String(index + 1).padStart(2, "0")));
+      meta.appendChild(el("span", null, slide.caption));
+      item.appendChild(meta);
       track.appendChild(item);
     });
 

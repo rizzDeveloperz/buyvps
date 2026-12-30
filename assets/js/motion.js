@@ -101,6 +101,64 @@
     }, 180);
   }
 
+  function splitWords(root) {
+    if (!root || root.getAttribute("data-word-split") === "done") {
+      return;
+    }
+    if (!(root.textContent || "").trim()) {
+      return;
+    }
+    root.setAttribute("data-word-split", "done");
+    root.classList.add("is-word-split");
+    var index = 0;
+
+    function walk(node, target) {
+      var child = node.firstChild;
+      while (child) {
+        var next = child.nextSibling;
+        if (child.nodeType === 3) {
+          var parts = child.nodeValue.split(/(\s+)/);
+          parts.forEach(function (part) {
+            if (!part) {
+              return;
+            }
+            if (/^\s+$/.test(part)) {
+              target.appendChild(document.createTextNode(part));
+              return;
+            }
+            var wrap = document.createElement("span");
+            wrap.className = "kinetic-word";
+            var inner = document.createElement("span");
+            inner.className = "kinetic-word__in";
+            inner.textContent = part;
+            inner.style.setProperty("--i", String(Math.min(index, 16)));
+            index += 1;
+            wrap.appendChild(inner);
+            target.appendChild(wrap);
+          });
+          node.removeChild(child);
+        } else if (child.nodeType === 1) {
+          if (child.tagName === "BR") {
+            target.appendChild(child.cloneNode(false));
+            node.removeChild(child);
+          } else {
+            var clone = child.cloneNode(false);
+            walk(child, clone);
+            target.appendChild(clone);
+            node.removeChild(child);
+          }
+        } else {
+          node.removeChild(child);
+        }
+        child = next;
+      }
+    }
+
+    var fragment = document.createDocumentFragment();
+    walk(root, fragment);
+    root.appendChild(fragment);
+  }
+
   function initKinetic() {
     if (isAdmin || reduceMotion) {
       return;
@@ -108,6 +166,137 @@
     ["hero-headline", "page-title"].forEach(function (id) {
       splitKinetic(document.getElementById(id));
     });
+    document
+      .querySelectorAll(".section-head > div:first-child > h2, .spec-copy h2, .faq-head h2, .about-story h2, .canada__copy h2, .contact-panel h2, .manifesto__title")
+      .forEach(splitWords);
+  }
+
+  function initManifesto() {
+    if (isAdmin || reduceMotion) {
+      return;
+    }
+    if (document.getElementById("manifesto")) {
+      root.classList.add("pin-ready");
+    }
+  }
+
+  function initUseCaseRail() {
+    if (isAdmin || reduceMotion) {
+      return;
+    }
+    var grid = document.getElementById("usecase-grid");
+    if (!grid || grid.getAttribute("data-rail-bound") === "true") {
+      return;
+    }
+    if (grid.querySelectorAll(".usecase").length < 4) {
+      return;
+    }
+    grid.setAttribute("data-rail-bound", "true");
+    grid.classList.add("is-rail");
+    grid.setAttribute("tabindex", "0");
+    grid.setAttribute("aria-label", "Cocok untuk — geser atau pakai tombol panah untuk melihat lainnya");
+    grid.setAttribute("data-reveal", "up");
+    grid.querySelectorAll(".usecase").forEach(function (card, index) {
+      card.removeAttribute("data-reveal");
+      card.removeAttribute("data-reveal-bound");
+      card.style.setProperty("--rail-i", String(index));
+    });
+
+    var wrap = document.createElement("div");
+    wrap.className = "usecase-rail";
+    var prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "rail-btn";
+    prev.setAttribute("aria-label", "Lihat usecase sebelumnya");
+    prev.textContent = "←";
+    var next = document.createElement("button");
+    next.type = "button";
+    next.className = "rail-btn";
+    next.setAttribute("aria-label", "Lihat usecase berikutnya");
+    next.textContent = "→";
+    var track = document.createElement("div");
+    track.className = "rail-progress";
+    track.setAttribute("aria-hidden", "true");
+    var fill = document.createElement("i");
+    track.appendChild(fill);
+    wrap.appendChild(prev);
+    wrap.appendChild(track);
+    wrap.appendChild(next);
+    grid.parentNode.insertBefore(wrap, grid.nextSibling);
+
+    function step() {
+      var card = grid.querySelector(".usecase");
+      return card ? card.getBoundingClientRect().width + 16 : 320;
+    }
+
+    function go(direction) {
+      grid.scrollBy({ left: direction * step(), behavior: "smooth" });
+    }
+
+    prev.addEventListener("click", function () { go(-1); });
+    next.addEventListener("click", function () { go(1); });
+
+    function update() {
+      var max = grid.scrollWidth - grid.clientWidth;
+      var progress = max > 0 ? clamp(grid.scrollLeft / max, 0, 1) : 0;
+      fill.style.width = (8 + progress * 92).toFixed(1) + "%";
+      prev.disabled = grid.scrollLeft <= 2;
+      next.disabled = grid.scrollLeft >= max - 2;
+      wrap.classList.toggle("is-static", max <= 0);
+    }
+
+    grid.addEventListener("scroll", function () {
+      window.requestAnimationFrame(update);
+    }, { passive: true });
+    window.addEventListener("resize", update);
+
+    grid.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        go(1);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        go(-1);
+      }
+    });
+
+    var dragging = false;
+    var moved = false;
+    var startX = 0;
+    var startLeft = 0;
+    grid.addEventListener("pointerdown", function (event) {
+      if (event.pointerType !== "mouse" || event.button !== 0) {
+        return;
+      }
+      dragging = true;
+      moved = false;
+      startX = event.clientX;
+      startLeft = grid.scrollLeft;
+      grid.classList.add("is-dragging");
+    });
+    window.addEventListener("pointermove", function (event) {
+      if (!dragging) {
+        return;
+      }
+      var delta = event.clientX - startX;
+      if (Math.abs(delta) > 4) {
+        moved = true;
+      }
+      if (moved) {
+        grid.scrollLeft = startLeft - delta;
+      }
+    });
+    window.addEventListener("pointerup", function () {
+      if (!dragging) {
+        return;
+      }
+      dragging = false;
+      grid.classList.remove("is-dragging");
+    });
+
+    update();
+    window.requestAnimationFrame(update);
+    window.setTimeout(update, 400);
   }
 
   /* --------------------------------------------------------------------
@@ -216,6 +405,24 @@
     // Reveal wrappers that hide children; let the children stage themselves.
     document.querySelectorAll(".trust-grid[data-reveal], .faq-list[data-reveal]").forEach(function (node) {
       node.removeAttribute("data-reveal");
+    });
+
+    // Rail cards animate as one group when the rail enters the viewport.
+    document.querySelectorAll(".usecase-grid.is-rail .usecase[data-reveal]").forEach(function (card) {
+      card.removeAttribute("data-reveal");
+      card.removeAttribute("data-reveal-bound");
+    });
+
+    // Spec block: copy slides from the left, table rows cascade on the right.
+    document.querySelectorAll(".spec-grid[data-reveal]").forEach(function (grid) {
+      grid.removeAttribute("data-reveal");
+      var copy = grid.querySelector(".spec-copy");
+      if (copy) {
+        if (!copy.hasAttribute("data-reveal")) {
+          copy.setAttribute("data-reveal", "left");
+        }
+        observeReveal(copy);
+      }
     });
 
     // Section headers: copy slides from the left, aside from the right.
@@ -428,7 +635,7 @@
       return;
     }
     document
-      .querySelectorAll("a.btn, button.btn, .filter-chip, .detail-option, .detail-close")
+      .querySelectorAll("a.btn, button.btn, .rail-btn, .filter-chip, .detail-option, .detail-close")
       .forEach(bindMagnetic);
     document
       .querySelectorAll(".plan, .usecase, .canada__visual, .trust-grid > div, .about-values > div, .dc-specs > div")
@@ -444,6 +651,8 @@
     var marquee = document.getElementById("marquee");
     var hero = document.querySelector(".page-hero");
     var footer = document.querySelector(".site-footer");
+    var manifesto = document.querySelector(".manifesto");
+    var manifestoLines = manifesto ? manifesto.querySelectorAll(".manifesto__line") : [];
     var lastY = window.scrollY || root.scrollTop || 0;
     var skewTimer = null;
     var ticking = false;
@@ -465,6 +674,19 @@
       if (reduceMotion) {
         lastY = y;
         return;
+      }
+
+      if (manifesto) {
+        var manifestoRect = manifesto.getBoundingClientRect();
+        var total = manifestoRect.height - window.innerHeight;
+        var pin = total > 0 ? clamp(-manifestoRect.top / total, 0, 1) : 0;
+        manifesto.style.setProperty("--pin-p", pin.toFixed(3));
+        if (root.classList.contains("pin-ready") && manifestoLines.length) {
+          var onCount = Math.min(manifestoLines.length, Math.floor(pin * manifestoLines.length * 0.999) + 1);
+          manifestoLines.forEach(function (line, i) {
+            line.classList.toggle("is-on", i < onCount);
+          });
+        }
       }
 
       if (hero) {
@@ -836,7 +1058,7 @@
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.1 }
+      { rootMargin: "0px 0px -5% 0px", threshold: 0.02 }
     );
 
     return true;
@@ -856,6 +1078,8 @@
     }
 
     initKinetic();
+    initManifesto();
+    initUseCaseRail();
     initScrollCue();
     initPageTransitions();
     initBackdrop();
