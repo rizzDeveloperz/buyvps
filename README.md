@@ -5,7 +5,7 @@ Landing page + admin panel untuk **FADIRA HOST**, deploy statis ke GitHub → Ve
 - Situs: `index.html` (statis, tanpa build)
 - Admin: `/admin`
 - API: `Code.gs` (Google Apps Script)
-- Animasi: `assets/js/motion.js` (scroll reveal + progress bar, tanpa library)
+- Animasi: `assets/js/motion.js` (kinetic headline, parallax hero, orbital decor, pointer tilt, scroll choreography; tanpa library)
 - UI layer: `assets/js/ui.js` (marquee, promo rail, mobile CTA, back-to-top)
 - Paket: pencari paket di `/paket` memakai budget bulanan dan tag kecocokan dari katalog
 - Data publik: cache lokal untuk render cepat; data tersimpan tetap tampil jika API gagal, dengan peringatan harga/ketersediaan

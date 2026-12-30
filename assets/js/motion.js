@@ -559,8 +559,8 @@
       }
       var dx = (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
       var dy = (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-      targetX = clamp(dx * 6, -6, 6);
-      targetY = clamp(dy * 4, -4, 4);
+      targetX = clamp(dx * 8, -8, 8);
+      targetY = clamp(dy * 6, -6, 6);
       if (!frame) {
         frame = window.requestAnimationFrame(apply);
       }
@@ -607,8 +607,10 @@
       }
       var nx = (event.clientX - rect.left) / rect.width - 0.5;
       var ny = (event.clientY - rect.top) / rect.height - 0.5;
-      tiltX = clamp(-ny * 5, -5, 5);
-      tiltY = clamp(nx * 6, -6, 6);
+      tiltX = clamp(-ny * 8, -8, 8);
+      tiltY = clamp(nx * 10, -10, 10);
+      element.style.setProperty("--pointer-x", (nx + 0.5) * 100 + "%");
+      element.style.setProperty("--pointer-y", (ny + 0.5) * 100 + "%");
       element.classList.add("is-tilting");
       if (!frame) {
         frame = window.requestAnimationFrame(apply);
@@ -643,13 +645,67 @@
   }
 
   /* --------------------------------------------------------------------
+     4b. Hero parallax — pointer-driven layers with rAF-batched transforms
+     -------------------------------------------------------------------- */
+  function initHeroMotion() {
+    if (isAdmin || reduceMotion) return;
+    var hero = document.querySelector(".hero");
+    var visual = hero && hero.querySelector(".hero-visual");
+    if (!hero || !visual) return;
+
+    visual.classList.add("is-motion-live");
+    if (!finePointer) return;
+
+    var photoA = visual.querySelector(".hero-photo--a");
+    var photoB = visual.querySelector(".hero-photo--b");
+    var dossier = visual.querySelector(".dossier");
+    var sticker = visual.querySelector(".dossier-sticker");
+    var stamp = visual.querySelector(".spin-stamp");
+    var pointerX = 0;
+    var pointerY = 0;
+    var frameId = null;
+
+    function layer(node, x, y) {
+      if (!node) return;
+      node.style.setProperty("--parallax-x", x.toFixed(1) + "px");
+      node.style.setProperty("--parallax-y", y.toFixed(1) + "px");
+    }
+
+    function apply() {
+      frameId = null;
+      layer(photoA, pointerX * -14, pointerY * -11);
+      layer(photoB, pointerX * 17, pointerY * 13);
+      layer(sticker, pointerX * 8, pointerY * 7);
+      layer(stamp, pointerX * -7, pointerY * -6);
+      if (dossier) {
+        dossier.style.setProperty("--hero-rotate-x", (pointerY * -5).toFixed(2) + "deg");
+        dossier.style.setProperty("--hero-rotate-y", (pointerX * 6).toFixed(2) + "deg");
+      }
+    }
+
+    hero.addEventListener("pointermove", function (event) {
+      if (event.pointerType === "touch") return;
+      var rect = hero.getBoundingClientRect();
+      pointerX = clamp((event.clientX - rect.left - rect.width / 2) / Math.max(rect.width / 2, 1), -1, 1);
+      pointerY = clamp((event.clientY - rect.top - rect.height / 2) / Math.max(rect.height / 2, 1), -1, 1);
+      if (frameId === null) frameId = window.requestAnimationFrame(apply);
+    }, { passive: true });
+
+    hero.addEventListener("pointerleave", function () {
+      pointerX = 0;
+      pointerY = 0;
+      if (frameId === null) frameId = window.requestAnimationFrame(apply);
+    }, { passive: true });
+  }
+
+  /* --------------------------------------------------------------------
      5. Scroll choreography (progress, header, parallax, marquee skew)
      -------------------------------------------------------------------- */
   function initScrollFx() {
     var bar = document.querySelector(".progress-bar");
     var header = document.querySelector(".site-header");
     var marquee = document.getElementById("marquee");
-    var hero = document.querySelector(".page-hero");
+    var hero = document.querySelector(".hero") || document.querySelector(".page-hero");
     var footer = document.querySelector(".site-footer");
     var manifesto = document.querySelector(".manifesto");
     var manifestoLines = manifesto ? manifesto.querySelectorAll(".manifesto__line") : [];
@@ -707,12 +763,12 @@
       if (marquee && !isAdmin) {
         var delta = y - lastY;
         if (delta !== 0) {
-          var skew = clamp(delta * 0.22, -4.5, 4.5);
+          var skew = clamp(delta * 0.3, -7, 7);
           marquee.style.setProperty("--marquee-skew", skew.toFixed(2));
           window.clearTimeout(skewTimer);
           skewTimer = window.setTimeout(function () {
             marquee.style.setProperty("--marquee-skew", "0");
-          }, 120);
+          }, 150);
         }
       }
 
@@ -834,6 +890,8 @@
     var dpr = 1;
     var shapes = [];
     var pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    var frameId = null;
+    var lastFrame = 0;
 
     function makeShapes() {
       var count = Math.max(12, Math.min(38, Math.round((width * height) / 38000)));
@@ -872,10 +930,15 @@
     }
 
     function draw(now) {
-      window.requestAnimationFrame(draw);
+      frameId = null;
       if (document.hidden) {
         return;
       }
+      if (now - lastFrame < 1000 / 30) {
+        frameId = window.requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = now;
       var t = now * 0.001;
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
@@ -924,7 +987,24 @@
         ctx.stroke();
         ctx.restore();
       }
+
+      frameId = window.requestAnimationFrame(draw);
     }
+
+    function resume() {
+      if (!document.hidden && frameId === null) {
+        frameId = window.requestAnimationFrame(draw);
+      }
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && frameId !== null) {
+        window.cancelAnimationFrame(frameId);
+        frameId = null;
+      } else {
+        resume();
+      }
+    });
 
     window.addEventListener("pointermove", function (event) {
       if (event.pointerType === "touch") {
@@ -936,7 +1016,7 @@
 
     window.addEventListener("resize", resize);
     resize();
-    window.requestAnimationFrame(draw);
+    resume();
   }
 
   /* --------------------------------------------------------------------
@@ -979,12 +1059,16 @@
       ring.classList.remove("is-down");
     }
 
+    var frameId = null;
     function frame() {
+      frameId = null;
       ringX += (tx - ringX) * 0.18;
       ringY += (ty - ringY) * 0.18;
       dot.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0)";
       ring.style.transform = "translate3d(" + ringX.toFixed(1) + "px," + ringY.toFixed(1) + "px,0)";
-      window.requestAnimationFrame(frame);
+      if (Math.abs(tx - ringX) > 0.35 || Math.abs(ty - ringY) > 0.35) {
+        frameId = window.requestAnimationFrame(frame);
+      }
     }
 
     window.addEventListener("pointermove", function (event) {
@@ -998,9 +1082,11 @@
         ringY = ty;
       }
       show();
+      dot.style.transform = "translate3d(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px,0)";
       var target = event.target;
       var hot = target && target.closest ? target.closest(interactive) : null;
       ring.classList.toggle("is-hover", !!hot);
+      if (frameId === null) frameId = window.requestAnimationFrame(frame);
     }, { passive: true });
 
     window.addEventListener("pointerdown", function (event) {
@@ -1021,7 +1107,6 @@
     });
 
     window.addEventListener("blur", hide);
-    window.requestAnimationFrame(frame);
   }
 
   /* --------------------------------------------------------------------
@@ -1081,6 +1166,7 @@
     initManifesto();
     initUseCaseRail();
     initScrollCue();
+    initHeroMotion();
     initPageTransitions();
     initBackdrop();
     initCursor();

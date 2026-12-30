@@ -296,6 +296,7 @@ body::before {
     translate: none !important;
     scale: none !important;
     rotate: none !important;
+    filter: none !important;
     clip-path: none !important;
     transform: none !important;
   }
@@ -854,6 +855,10 @@ html[data-ready="true"] .site-header .header-actions {
   gap: clamp(10px, 2vw, 24px);
   pointer-events: none;
   user-select: none;
+}
+
+html.motion-ready .hero-stripes {
+  translate: 0 var(--decor-y, 0px);
 }
 
 .hero-stripe {
@@ -4496,5 +4501,263 @@ body.detail-open {
 
   .finder-result__actions .btn {
     width: 100%;
+  }
+}
+
+/* FADIRA motion pass — punchy entrances, orbital hero, tactile cards -------- */
+:root {
+  --ease-snap: cubic-bezier(0.16, 1.35, 0.3, 1);
+}
+
+.progress-bar {
+  height: 5px;
+  background: var(--acid);
+  box-shadow: 0 1px 0 var(--ink), 0 3px 0 rgba(18, 17, 16, 0.12);
+  transition: transform 90ms linear;
+}
+
+.progress-bar::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 100%;
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 18px rgba(255, 74, 34, 0.75);
+  content: "";
+}
+
+html.motion-ready [data-reveal] {
+  translate: 0 38px;
+  rotate: -1.2deg;
+  filter: blur(5px);
+  transition:
+    opacity 0.58s var(--ease-out),
+    translate 0.78s var(--ease-snap),
+    scale 0.72s var(--ease-snap),
+    rotate 0.72s var(--ease-snap),
+    clip-path 0.78s var(--ease-out),
+    filter 0.56s var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+html.motion-ready [data-reveal="left"] {
+  translate: -46px 0;
+  rotate: -1.8deg;
+}
+
+html.motion-ready [data-reveal="right"] {
+  translate: 46px 0;
+  rotate: 1.8deg;
+}
+
+html.motion-ready [data-reveal="pop"] {
+  translate: 0 30px;
+  scale: 0.82;
+  rotate: -4deg;
+}
+
+html.motion-ready [data-reveal].is-visible {
+  filter: blur(0);
+}
+
+html.motion-ready .is-split .kinetic-word__in {
+  transition-duration: 0.72s;
+  transition-timing-function: var(--ease-snap);
+}
+
+html.motion-ready .is-word-split .kinetic-word__in {
+  transition-duration: 0.68s;
+  transition-timing-function: var(--ease-snap);
+  transition-delay: calc(var(--i, 0) * 28ms + 70ms);
+}
+
+.hero-visual {
+  isolation: isolate;
+}
+
+.hero-visual::before,
+.hero-visual::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  width: min(124%, 520px);
+  aspect-ratio: 1;
+  border: 1px dashed rgba(18, 17, 16, 0.28);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 18% 20%, var(--red) 0 5px, transparent 6px),
+    radial-gradient(circle at 78% 74%, var(--acid) 0 4px, transparent 5px);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.78) rotate(-24deg);
+}
+
+.hero-visual::after {
+  width: min(94%, 390px);
+  border: 1px solid rgba(255, 74, 34, 0.48);
+  background:
+    radial-gradient(circle at 76% 28%, var(--acid) 0 5px, transparent 6px),
+    radial-gradient(circle at 24% 80%, var(--red) 0 3px, transparent 4px);
+}
+
+.hero-visual.is-motion-live::before {
+  animation: heroOrbit 20s linear 0.25s infinite;
+}
+
+.hero-visual.is-motion-live::after {
+  animation: heroOrbitReverse 27s linear 0.5s infinite;
+}
+
+@keyframes heroOrbit {
+  0% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(0.78) rotate(-24deg);
+  }
+  9% {
+    opacity: 0.48;
+    transform: translate(-50%, -50%) scale(1.04) rotate(9deg);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(1) rotate(336deg);
+  }
+}
+
+@keyframes heroOrbitReverse {
+  0% {
+    opacity: 0.13;
+    transform: translate(-50%, -50%) scale(1.12) rotate(24deg);
+  }
+  12% {
+    opacity: 0.34;
+    transform: translate(-50%, -50%) scale(0.96) rotate(-18deg);
+  }
+  100% {
+    opacity: 0.13;
+    transform: translate(-50%, -50%) scale(1.06) rotate(-336deg);
+  }
+}
+
+.hero-photo--a,
+.hero-photo--b,
+.dossier-sticker,
+.spin-stamp {
+  translate: var(--parallax-x, 0px) var(--parallax-y, 0px);
+  transition: translate 0.42s var(--ease-out);
+}
+
+.hero-visual.is-motion-live .dossier {
+  transform-style: preserve-3d;
+}
+
+@keyframes dossierFloat {
+  0%,
+  100% {
+    transform: perspective(1100px) rotateX(var(--hero-rotate-x, 0deg)) rotateY(var(--hero-rotate-y, 0deg)) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: perspective(1100px) rotateX(var(--hero-rotate-x, 0deg)) rotateY(var(--hero-rotate-y, 0deg)) translate3d(0, -9px, 0);
+  }
+}
+
+.plan,
+.usecase {
+  transform-style: preserve-3d;
+}
+
+.plan > *,
+.usecase > * {
+  position: relative;
+  z-index: 1;
+}
+
+.plan::after,
+.usecase::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle 260px at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(215, 255, 60, 0.28), transparent 68%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.plan.is-tilting::after,
+.usecase.is-tilting::after {
+  opacity: 1;
+}
+
+.plan.is-tilting {
+  box-shadow: 0 0 0 2px var(--acid), 8px 8px 0 var(--red);
+}
+
+.usecase.is-tilting {
+  box-shadow: 0 0 0 2px var(--ink), 8px 8px 0 var(--red);
+}
+
+.btn:active {
+  animation: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plan:hover {
+    box-shadow: 0 0 0 2px var(--acid), 8px 8px 0 var(--red);
+  }
+
+  .usecase:hover {
+    box-shadow: 0 0 0 2px var(--ink), 8px 8px 0 var(--red);
+  }
+
+  .btn:hover {
+    animation: buttonKick 0.38s var(--ease-snap) both;
+  }
+}
+
+@keyframes buttonKick {
+  0% { scale: 1; }
+  55% { scale: 1.055; }
+  100% { scale: 1; }
+}
+
+.hero-stripe__track {
+  animation-duration: 32s;
+}
+
+.page-transition {
+  transition-duration: 0.56s;
+}
+
+.page-transition__brand {
+  text-shadow: 5px 5px 0 var(--red);
+}
+
+@media (max-width: 760px) {
+  .hero-visual::before {
+    width: min(142%, 430px);
+  }
+
+  .hero-visual::after {
+    width: min(108%, 340px);
+  }
+
+  .plan.is-tilting,
+  .usecase.is-tilting {
+    box-shadow: 5px 5px 0 var(--red);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual.is-motion-live::before,
+  .hero-visual.is-motion-live::after {
+    animation: none !important;
+  }
+
+  .btn:hover {
+    animation: none !important;
   }
 }
