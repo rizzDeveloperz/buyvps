@@ -350,6 +350,7 @@
     var article = document.createElement("article");
     article.className = "plan";
     if (item.featured) article.classList.add("plan--featured");
+    article.setAttribute("data-plan-id", String(item.id == null ? "" : item.id));
     article.setAttribute("data-reveal", "");
     article.style.setProperty("--reveal-delay", (index * 70) + "ms");
     article.id = "paket-" + item.id;
@@ -549,6 +550,164 @@
         wrap.appendChild(button(category.nama, category.id, count));
       }
     });
+  }
+
+  function renderPlanFinder() {
+    var finder = byId("plan-finder");
+    var usecaseSelect = byId("finder-usecase");
+    var budgetInput = byId("finder-budget");
+    var budgetValue = byId("finder-budget-value");
+    var result = byId("finder-result");
+    if (!finder || !usecaseSelect || !budgetInput || !budgetValue || !result) return;
+
+    var packages = asArray(APP.packages).filter(function (item) {
+      return item.aktif !== false && packagePrice(item) != null;
+    });
+    if (!packages.length) return;
+
+    var prices = packages.map(packagePrice);
+    var maxPrice = Math.max.apply(Math, prices);
+    budgetInput.min = "0";
+    budgetInput.max = String(maxPrice);
+    budgetInput.step = "any";
+    budgetInput.value = String(maxPrice);
+
+    usecaseSelect.replaceChildren();
+    var allOption = document.createElement("option");
+    allOption.value = "all";
+    allOption.textContent = "Belum yakin / semua kebutuhan";
+    usecaseSelect.appendChild(allOption);
+    asArray(APP.usecases).slice().sort(function (a, b) {
+      return Number(a.urutan || 0) - Number(b.urutan || 0);
+    }).forEach(function (item) {
+      if (!item || !item.nama) return;
+      var option = document.createElement("option");
+      option.value = String(item.id || item.slug || item.nama);
+      option.textContent = item.nama;
+      usecaseSelect.appendChild(option);
+    });
+
+    function update() {
+      var budget = Number(budgetInput.value);
+      var budgetLabel = formatRp(budget);
+      budgetValue.value = budgetLabel;
+      budgetValue.textContent = budgetLabel;
+
+      var selectedOption = usecaseSelect.options[usecaseSelect.selectedIndex];
+      var targetLabel = usecaseSelect.value === "all" ? "" : (selectedOption && selectedOption.textContent || "");
+      var candidates = packages.filter(function (item) {
+        return packagePrice(item) <= budget;
+      });
+      result.replaceChildren();
+
+      if (!candidates.length) {
+        var empty = document.createElement("p");
+        empty.className = "finder-result__message";
+        empty.textContent = "Belum ada paket dalam batas biaya ini. Naikkan batas biaya atau tanyakan konfigurasi khusus kepada tim kami.";
+        result.appendChild(empty);
+        return;
+      }
+
+      var ranked = candidates.map(function (item) {
+        return { item: item, score: targetLabel ? packageRelevance(item, targetLabel) : 0 };
+      });
+      var hasTaggedMatches = !!targetLabel && ranked.some(function (entry) { return entry.score > 0; });
+      ranked.sort(function (a, b) {
+        if (hasTaggedMatches && a.score !== b.score) return b.score - a.score;
+        return packagePrice(a.item) - packagePrice(b.item);
+      });
+      var recommended = ranked[0].item;
+
+      var copy = document.createElement("div");
+      copy.className = "finder-result__copy";
+      var eyebrow = document.createElement("p");
+      eyebrow.className = "mono-label";
+      eyebrow.textContent = "REKOMENDASI";
+      var title = document.createElement("h4");
+      title.textContent = recommended.nama || "Paket VPS";
+      var message = document.createElement("p");
+      message.className = "finder-result__message";
+      message.textContent = hasTaggedMatches
+        ? "Dipilih dari label yang paling sesuai dengan " + targetLabel + "; paket termurah pada tingkat kecocokan itu dan masih dalam budget."
+        : (targetLabel
+          ? "Tidak ada label paket yang cocok; ini paket termurah dalam budget yang dipilih."
+          : "Paket termurah dalam batas biaya bulanan yang dipilih.");
+      var price = document.createElement("strong");
+      price.className = "finder-result__price";
+      price.textContent = formatRp(packagePrice(recommended)) + " / bulan";
+      copy.appendChild(eyebrow);
+      copy.appendChild(title);
+      copy.appendChild(message);
+      copy.appendChild(price);
+
+      var actions = document.createElement("div");
+      actions.className = "finder-result__actions";
+      var viewButton = document.createElement("button");
+      viewButton.type = "button";
+      viewButton.className = "btn btn-ghost";
+      viewButton.textContent = "Lihat paket";
+      viewButton.addEventListener("click", function () {
+        APP.filter = "all";
+        renderCategoryFilter();
+        renderPlans();
+        var cards = document.querySelectorAll("[data-plan-id]");
+        var card = Array.prototype.find.call(cards, function (node) {
+          return node.getAttribute("data-plan-id") === String(recommended.id == null ? "" : recommended.id);
+        });
+        if (card) {
+          card.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+            block: "center"
+          });
+          card.classList.add("is-recommended");
+          window.setTimeout(function () { card.classList.remove("is-recommended"); }, 1800);
+        }
+      });
+      var chatLink = document.createElement("a");
+      chatLink.className = "btn btn-primary";
+      chatLink.href = telegramChat(APP.settings, recommended.nama);
+      chatLink.target = "_blank";
+      chatLink.rel = "noopener";
+      chatLink.textContent = "Tanya paket ini";
+      actions.appendChild(viewButton);
+      actions.appendChild(chatLink);
+      result.appendChild(copy);
+      result.appendChild(actions);
+    }
+
+    usecaseSelect.onchange = update;
+    budgetInput.oninput = update;
+    finder.hidden = false;
+    update();
+  }
+
+  function packagePrice(item) {
+    var digits = String(item && item.harga != null ? item.harga : "").replace(/[^0-9]/g, "");
+    if (!digits) return null;
+    var price = Number(digits);
+    return Number.isFinite(price) ? price : null;
+  }
+
+  function packageRelevance(item, label) {
+    var rawTags = item && item.cocok_for;
+    var tags = Array.isArray(rawTags) ? rawTags : String(rawTags || "").split(/[|,;]/);
+    var target = normalizeFinderText(label);
+    var tagText = normalizeFinderText(tags.map(function (tag) {
+      return typeof tag === "string" ? tag : (tag && (tag.nama || tag.label)) || "";
+    }).join(" "));
+    if (target && tagText.indexOf(target) !== -1) return 100;
+
+    var stopWords = { "dan": true, "atau": true, "untuk": true, "dengan": true, "yang": true, "dari": true, "buat": true, "pada": true };
+    var words = target.split(/[^a-z0-9]+/).filter(function (word) {
+      return word.length > 2 && !stopWords[word];
+    });
+    return words.reduce(function (score, word) {
+      return score + (tagText.indexOf(word) !== -1 ? 1 : 0);
+    }, 0);
+  }
+
+  function normalizeFinderText(value) {
+    return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
   }
 
   function renderFaq(containerId, limit) {
@@ -781,10 +940,10 @@
 
   function bindContactForm() {
     var form = byId("contact-form");
-    if (!form || form.getAttribute("data-bound") === "true") return;
-    form.setAttribute("data-bound", "true");
-
+    if (!form) return;
     populateContactPackages();
+    if (form.getAttribute("data-bound") === "true") return;
+    form.setAttribute("data-bound", "true");
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
@@ -904,6 +1063,7 @@
     renderPlans();
     renderCompare();
     renderCategoryFilter();
+    renderPlanFinder();
     renderFaq("faq-list", APP.page === "home" ? 4 : 4);
     renderFaq("faq-all");
     renderUseCases();
@@ -949,7 +1109,7 @@
       && data.halaman.some(function (page) { return page && page.slug === PAGE; });
   }
 
-  function readSiteCache() {
+  function readSiteCache(allowStale) {
     try {
       var raw = null;
       try {
@@ -960,11 +1120,11 @@
       if (!raw) return null;
 
       var cached = JSON.parse(raw);
-      if (!cached || !cached.data || !cached.savedAt) return null;
-      if (Date.now() - Number(cached.savedAt) > DATA_CACHE_TTL) return null;
+      if (!cached || !cached.data || !Number.isFinite(Number(cached.savedAt))) return null;
+      if (!allowStale && Date.now() - Number(cached.savedAt) > DATA_CACHE_TTL) return null;
       if (!isValidSiteData_(cached.data)) return null;
 
-      return cached.data;
+      return cached;
     } catch (error) {
       return null;
     }
@@ -1008,7 +1168,7 @@
 
   function bindRefreshData_() {
     var footerBottom = document.querySelector(".footer-bottom");
-    if (!footerBottom) return;
+    if (!footerBottom || footerBottom.querySelector(".footer-refresh")) return;
 
     var button = document.createElement("button");
     button.type = "button";
@@ -1033,16 +1193,21 @@
     APP.pages = [];
     APP.filter = "all";
 
-    var cached = readSiteCache();
+    var cached = readSiteCache(true);
+    var cacheApplied = false;
     if (cached) {
       try {
-        applySiteData_(cached);
+        applySiteData_(cached.data);
         bindRefreshData_();
         clearGate();
         document.documentElement.setAttribute("data-ready", "true");
         window.__rizzSiteReady = true;
-        return;
+        cacheApplied = true;
+        if (Date.now() - Number(cached.savedAt) > DATA_CACHE_TTL) {
+          showDataNotice_("Memuat info terbaru. Harga dan ketersediaan yang tampil sementara berasal dari data tersimpan.");
+        }
       } catch (error) {
+        cached = null;
       }
     }
 
@@ -1052,14 +1217,51 @@
         writeSiteCache(data);
         applySiteData_(data);
         bindRefreshData_();
+        clearDataNotice_();
 
         clearGate();
         document.documentElement.setAttribute("data-ready", "true");
         window.__rizzSiteReady = true;
       })
       .catch(function (error) {
-        showGateError(error);
+        if (cacheApplied) {
+          var savedAt = cached && new Date(Number(cached.savedAt));
+          var timestamp = savedAt && !isNaN(savedAt.getTime()) ? savedAt.toLocaleString("id-ID") : "waktu tidak diketahui";
+          showDataNotice_("Tidak bisa memperbarui data. Harga dan ketersediaan terakhir tersimpan " + timestamp + "; konfirmasi ulang sebelum memesan.");
+          console.warn("[FADIRA HOST] Data cache dipakai; refresh gagal:", error);
+        } else {
+          showGateError(error);
+        }
       });
+  }
+
+  function showDataNotice_(message) {
+    var main = document.querySelector("main");
+    if (!main) return;
+    var notice = byId("site-data-notice");
+    if (!notice) {
+      notice = document.createElement("aside");
+      notice.id = "site-data-notice";
+      notice.className = "site-data-notice";
+      notice.setAttribute("role", "status");
+      notice.setAttribute("aria-live", "polite");
+      var copy = document.createElement("p");
+      copy.setAttribute("data-notice-copy", "");
+      notice.appendChild(copy);
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "btn btn-ghost btn-small";
+      retry.textContent = "Coba lagi";
+      retry.addEventListener("click", function () { location.reload(); });
+      notice.appendChild(retry);
+      main.insertBefore(notice, main.firstChild);
+    }
+    notice.querySelector("[data-notice-copy]").textContent = message;
+  }
+
+  function clearDataNotice_() {
+    var notice = byId("site-data-notice");
+    if (notice) notice.remove();
   }
 
   function clearGate() {

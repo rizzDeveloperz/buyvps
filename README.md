@@ -7,6 +7,8 @@ Landing page + admin panel untuk **FADIRA HOST**, deploy statis ke GitHub → Ve
 - API: `Code.gs` (Google Apps Script)
 - Animasi: `assets/js/motion.js` (scroll reveal + progress bar, tanpa library)
 - UI layer: `assets/js/ui.js` (marquee, promo rail, mobile CTA, back-to-top)
+- Paket: pencari paket di `/paket` memakai budget bulanan dan tag kecocokan dari katalog
+- Data publik: cache lokal untuk render cepat; data tersimpan tetap tampil jika API gagal, dengan peringatan harga/ketersediaan
 - Auto-setup: `Code.gs` membuat sheet/header/defaults/kredensial di request pertama (lihat bagian 3)
 - Tidak ada `.env`, tidak ada kredensial di frontend.
 
@@ -21,6 +23,8 @@ Situs publik memakai design system baru di `assets/css/styles.css`:
 - **Promo rail**: strip vertikal di sisi kanan yang slide otomatis (gaya marketplace). Hover expands jadi kartu paket lengkap. Di bawah 1280px rail disembunyikan dan digantikan **mobile sticky CTA**.
 - **Marquee ticker** di bawah header berisi claim infrastruktur (10 Gbps, ECC, NVMe, DDoS, dst).
 - **Bento grid** "Kenapa sini" di homepage, plus scroll reveal, back-to-top, dan grain overlay.
+- **Pencari paket** di `/paket`: rekomendasi berdasarkan kebutuhan/tag katalog dan batas budget bulanan, dengan tautan langsung ke detail atau konsultasi.
+- **Ketahanan data**: katalog tersimpan dirender langsung lalu diperbarui dari API; jika API gagal, data terakhir tetap terbaca dengan peringatan agar harga/ketersediaan dikonfirmasi.
 - **Favicon/ikon**: wordmark **FADIRA HOST** dibuat sebagai path SVG (font-independent) + PNG 32/180/192/512 + OG image 1200×630.
 - Halaman `/admin` sengaja memakai `assets/css/admin.css` (CSS lama, terisolasi) agar panel admin tidak ikut berubah.
 

@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css?v=19">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=20">
 
   <script>
     (function () {
@@ -136,6 +136,28 @@
           <p class="section-aside">Filter berdasarkan kategori. Setiap paket menggunakan infrastruktur yang sama; yang berubah adalah RAM, vCPU, dan storage.</p>
         </header>
 
+        <section class="plan-finder" id="plan-finder" aria-labelledby="plan-finder-title" hidden>
+          <div class="plan-finder__intro">
+            <p class="mono-label">PENCARI PAKET</p>
+            <h3 id="plan-finder-title">Mulai dari kebutuhanmu.</h3>
+            <p>Pilih kebutuhan dan batas biaya bulanan. Rekomendasi memakai label kecocokan dan harga paket yang tersedia.</p>
+          </div>
+          <div class="plan-finder__controls">
+            <label class="finder-field" for="finder-usecase">
+              <span>Kebutuhan utama</span>
+              <select id="finder-usecase">
+                <option value="all">Belum yakin / semua kebutuhan</option>
+              </select>
+            </label>
+            <label class="finder-field" for="finder-budget">
+              <span>Batas biaya per bulan</span>
+              <output id="finder-budget-value" for="finder-budget">—</output>
+              <input id="finder-budget" type="range" min="0" max="0" step="1000" value="0">
+            </label>
+          </div>
+          <div class="finder-result" id="finder-result" aria-live="polite" aria-atomic="true"></div>
+        </section>
+
         <div class="category-filter" id="category-filter" role="group" aria-label="Filter paket berdasarkan kategori"></div>
         <div class="plans" id="package-grid" aria-live="polite"></div>
 
@@ -211,7 +233,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/assets/js/motion.js?v=9"></script>
-  <script src="/assets/js/site.js?v=10"></script>
+  <script src="/assets/js/site.js?v=11"></script>
   <script src="/assets/js/ui.js?v=8"></script>
   <script src="/assets/js/detail.js?v=4"></script>
 </body>
