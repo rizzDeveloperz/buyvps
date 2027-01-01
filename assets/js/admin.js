@@ -545,6 +545,7 @@
     });
     head.appendChild(headRow);
     var body = el("tbody");
+    body.setAttribute("data-labels", headers.join("\u001f"));
     table.appendChild(head);
     table.appendChild(body);
     wrap.appendChild(table);
@@ -552,9 +553,11 @@
   }
 
   function appendTableRow(body, values) {
+    var labels = String(body.getAttribute("data-labels") || "").split("\u001f");
     var row = el("tr");
-    values.forEach(function (value) {
+    values.forEach(function (value, index) {
       var cell = el("td");
+      if (labels[index]) cell.setAttribute("data-label", labels[index]);
       if (value && value.nodeType === 1) cell.appendChild(value);
       else cell.textContent = value == null ? "" : String(value);
       row.appendChild(cell);
@@ -567,6 +570,7 @@
     var row = el("tr");
     var cell = el("td");
     cell.colSpan = table.columnCount;
+    cell.setAttribute("data-empty-cell", "");
     cell.appendChild(emptyState(message));
     row.appendChild(cell);
     table.body.appendChild(row);
