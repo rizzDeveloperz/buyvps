@@ -1279,7 +1279,82 @@
     console.warn("[FADIRA HOST] Gagal memuat data:", error);
   }
 
+  function initNavScrollMemory() {
+    var NAV_SCROLL_KEY = "rizz_cell_nav_scroll_v1";
+    var nav = document.querySelector(".site-nav");
+    if (!nav) return;
+
+    var scrollFrame = 0;
+    var navigationPending = false;
+
+    function maxScroll() {
+      return Math.max(0, nav.scrollWidth - nav.clientWidth);
+    }
+
+    function isScrollable() {
+      return nav.scrollWidth > nav.clientWidth + 1;
+    }
+
+    function saveNavScroll() {
+      if (navigationPending || !isScrollable()) return;
+      var max = maxScroll();
+      var ratio = max > 0 ? nav.scrollLeft / max : 0;
+      try {
+        window.sessionStorage.setItem(NAV_SCROLL_KEY, JSON.stringify({ ratio: ratio }));
+      } catch (error) {
+      }
+    }
+
+    function restoreNavScroll() {
+      if (!isScrollable()) return;
+      var saved = null;
+      try {
+        saved = JSON.parse(window.sessionStorage.getItem(NAV_SCROLL_KEY) || "null");
+      } catch (error) {
+        return;
+      }
+      var ratio = saved && Number(saved.ratio);
+      if (!Number.isFinite(ratio)) return;
+      ratio = Math.min(1, Math.max(0, ratio));
+      nav.scrollLeft = Math.round(ratio * maxScroll());
+    }
+
+    nav.addEventListener("scroll", function () {
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      scrollFrame = window.requestAnimationFrame(function () {
+        scrollFrame = 0;
+        saveNavScroll();
+      });
+    }, { passive: true });
+
+    nav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+            event.ctrlKey || event.shiftKey || event.altKey) {
+          return;
+        }
+        saveNavScroll();
+        navigationPending = true;
+      });
+    });
+
+    window.addEventListener("pagehide", saveNavScroll);
+    window.addEventListener("pageshow", function () {
+      navigationPending = false;
+      restoreNavScroll();
+      window.requestAnimationFrame(restoreNavScroll);
+    });
+    window.addEventListener("resize", restoreNavScroll);
+
+    restoreNavScroll();
+    window.requestAnimationFrame(restoreNavScroll);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(restoreNavScroll);
+    }
+  }
+
   window.__rizzApp = APP;
+  initNavScrollMemory();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
