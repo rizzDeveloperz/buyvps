@@ -6,6 +6,7 @@
   var CONFIG = window.RIZZ_CELL_CONFIG || {};
   var TOKEN_KEY = "rizz_admin_token";
   var DEFAULT_TELEGRAM = "https://t.me/seiiz_1";
+  var DATA_REFRESH_INTERVAL = 5 * 60 * 1000;
 
   var TABS = [
     { id: "summary", label: "Ringkasan" },
@@ -102,7 +103,12 @@
     newPage: false,
     editingFaqId: null,
     editingUseCaseId: null,
-    loaded: false
+    newCategory: false,
+    newFaq: false,
+    newUseCase: false,
+    loading: false,
+    loaded: false,
+    panelDirty: false
   };
 
   function byId(id) {
@@ -149,9 +155,11 @@
     if (!url) {
       return Promise.reject(new Error("APPS_SCRIPT_URL kosong di config.js."));
     }
-    return fetch(url, {
+    var separator = url.indexOf("?") === -1 ? "?" : "&";
+    return fetch(url + separator + "_=" + Date.now(), {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
+      cache: "no-store",
       body: JSON.stringify(payload)
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (json) {
@@ -173,13 +181,17 @@
   }
 
   function showLogin() {
+    stopAdminRefresh();
+    closeAdminSidebar();
     state.token = null;
+    state.loading = false;
     state.loaded = false;
     sessionStorage.removeItem(TOKEN_KEY);
     byId("admin-view").hidden = true;
     byId("login-view").hidden = false;
     byId("admin-status").textContent = "Belum masuk";
     byId("admin-status").setAttribute("data-state", "off");
+    byId("admin-nav-toggle").hidden = true;
     window.scrollTo({ top: 0, behavior: "instant" });
     window.setTimeout(function () {
       byId("username").focus({ preventScroll: true });
@@ -192,9 +204,12 @@
     byId("admin-view").hidden = false;
     byId("admin-status").textContent = "Session aktif";
     byId("admin-status").setAttribute("data-state", "on");
+    byId("admin-nav-toggle").hidden = false;
     window.scrollTo({ top: 0, behavior: "instant" });
     renderTabs();
+    syncAdminSidebar();
     loadAll();
+    startAdminRefresh();
   }
 
   function logout() {
@@ -235,50 +250,147 @@
     });
   }
 
-  function loadAll() {
+  var refreshTimer = 0;
+  var refreshQueued = false;
+
+  function loadAll(options) {
+    options = options || {};
+    if (!state.token || state.loading) {
+      if (state.loading) refreshQueued = true;
+      return Promise.resolve();
+    }
+
+    state.loading = true;
+    refreshQueued = false;
+    window.clearTimeout(refreshTimer);
+    setRefreshStatus(options.manual ? "Memuat…" : "Menyinkronkan…", "loading");
+
+    var next = {
+      packages: [],
+      categories: [],
+      pages: [],
+      faq: [],
+      usecases: [],
+      messages: [],
+      settings: {}
+    };
     var requests = [
-      api("list-paket").then(function (data) { state.packages = asArray(data && data.paket); }),
-      api("list-kategori").then(function (data) { state.categories = asArray(data && data.kategori); }),
-      api("list-halaman").then(function (data) { state.pages = asArray(data && data.halaman); }),
-      api("list-faq").then(function (data) { state.faq = asArray(data && data.faq); }),
-      api("list-usecase").then(function (data) { state.usecases = asArray(data && data.usecase); }),
-      api("list-pesan").then(function (data) { state.messages = asArray(data && data.pesan); }),
-      api("list-setelan").then(function (data) { state.settings = (data && data.setelan) || {}; })
+      api("list-paket").then(function (data) { next.packages = asArray(data && data.paket); }),
+      api("list-kategori").then(function (data) { next.categories = asArray(data && data.kategori); }),
+      api("list-halaman").then(function (data) { next.pages = asArray(data && data.halaman); }),
+      api("list-faq").then(function (data) { next.faq = asArray(data && data.faq); }),
+      api("list-usecase").then(function (data) { next.usecases = asArray(data && data.usecase); }),
+      api("list-pesan").then(function (data) { next.messages = asArray(data && data.pesan); }),
+      api("list-setelan").then(function (data) { next.settings = (data && data.setelan) || {}; })
     ];
 
-    Promise.all(requests).then(function () {
+    return Promise.all(requests).then(function () {
+      state.packages = next.packages;
+      state.categories = next.categories;
+      state.pages = next.pages;
+      state.faq = next.faq;
+      state.usecases = next.usecases;
+      state.messages = next.messages;
+      state.settings = next.settings;
       state.loaded = true;
       if (!state.editingPackageId && state.packages.length) state.editingPackageId = state.packages[0].id;
       if (!state.editingCategoryId && state.categories.length) state.editingCategoryId = state.categories[0].id;
       if (!state.editingPageSlug && state.pages.length) state.editingPageSlug = state.pages[0].slug;
       if (!state.editingFaqId && state.faq.length) state.editingFaqId = state.faq[0].id;
       if (!state.editingUseCaseId && state.usecases.length) state.editingUseCaseId = state.usecases[0].id;
-      renderTab();
+      if (!options.background || canRefreshPanel()) renderTab();
+      setRefreshStatus("Diperbarui " + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }), "success");
+      if (options.manual) toast("Data admin diperbarui.");
     }).catch(function (err) {
       var message = err && err.message ? err.message : "Gagal memuat data.";
       if (message.indexOf("Token") !== -1) {
         logout();
       } else {
-        toast(message);
+        setRefreshStatus("Koneksi terputus · coba lagi otomatis", "error");
+        if (options.manual || !state.loaded) toast(message);
       }
+    }).finally(function () {
+      state.loading = false;
+      scheduleAdminRefresh();
+      if (refreshQueued) loadAll();
     });
+  }
+
+  function setRefreshStatus(message, status) {
+    var node = byId("session-state");
+    if (!node) return;
+    node.textContent = message;
+    node.setAttribute("data-refresh-state", status || "");
+  }
+
+  function canRefreshPanel() {
+    if (state.panelDirty) return false;
+    if (state.tab === "summary" || state.tab === "pesan") return true;
+    var active = document.activeElement;
+    if (active && active.closest("#admin-panels input, #admin-panels textarea, #admin-panels select")) {
+      return false;
+    }
+    var form = document.querySelector("#admin-panels form");
+    if (!form) return true;
+    var initial = form.getAttribute("data-initial-values");
+    if (!initial) return true;
+    try {
+      return initial === JSON.stringify(Object.fromEntries(new FormData(form).entries()));
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function scheduleAdminRefresh() {
+    window.clearTimeout(refreshTimer);
+    if (!state.token || document.hidden) return;
+    refreshTimer = window.setTimeout(function () { loadAll({ background: true }); }, DATA_REFRESH_INTERVAL);
+  }
+
+  function startAdminRefresh() {
+    stopAdminRefresh();
+    scheduleAdminRefresh();
+  }
+
+  function stopAdminRefresh() {
+    window.clearTimeout(refreshTimer);
+    refreshQueued = false;
   }
 
   function renderTabs() {
     var wrap = byId("admin-tabs");
     if (!wrap) return;
-    wrap.replaceChildren();
+    wrap.querySelectorAll("[role='tab']").forEach(function (node) { node.remove(); });
     TABS.forEach(function (tab) {
       var node = button(tab.label, "tab" + (state.tab === tab.id ? " is-active" : ""), function () {
         showTab(tab.id);
+        closeAdminSidebar();
       });
       node.type = "button";
+      node.id = "tab-" + tab.id + "-btn";
       node.role = "tab";
+      node.tabIndex = state.tab === tab.id ? 0 : -1;
       node.setAttribute("aria-selected", String(state.tab === tab.id));
       node.setAttribute("aria-controls", "panel-" + tab.id);
       node.setAttribute("data-tab", tab.id);
+      node.addEventListener("keydown", handleAdminTabKeys);
       wrap.appendChild(node);
     });
+  }
+
+  function handleAdminTabKeys(event) {
+    var keys = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
+    if (keys.indexOf(event.key) === -1) return;
+    event.preventDefault();
+    var current = TABS.findIndex(function (tab) { return tab.id === state.tab; });
+    var next = current;
+    if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = TABS.length - 1;
+    else if (event.key === "ArrowDown" || event.key === "ArrowRight") next = (current + 1) % TABS.length;
+    else next = (current - 1 + TABS.length) % TABS.length;
+    showTab(TABS[next].id);
+    var node = byId("tab-" + TABS[next].id + "-btn");
+    if (node) node.focus();
   }
 
   function showTab(id) {
@@ -303,10 +415,106 @@
     };
     var builder = builders[state.tab] || packagePanel;
     var panel = builder();
+    state.panelDirty = false;
+    var form = panel.querySelector("form");
+    if (form) {
+      try {
+        form.setAttribute("data-initial-values", JSON.stringify(Object.fromEntries(new FormData(form).entries())));
+      } catch (error) {
+      }
+      form.addEventListener("input", function () { state.panelDirty = true; });
+      form.addEventListener("change", function () { state.panelDirty = true; });
+    }
     panel.setAttribute("data-reveal", "");
+    panel.id = "panel-" + state.tab;
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", "tab-" + state.tab + "-btn");
     wrap.appendChild(panel);
+  }
+
+  var adminSidebarOpen = false;
+  var adminPreviousFocus = null;
+  var adminMobile = window.matchMedia("(max-width: 900px)");
+
+  function setAdminSidebar(open) {
+    var toggle = byId("admin-nav-toggle");
+    var overlay = byId("admin-nav-overlay");
+    var tabs = byId("admin-tabs");
+    if (!toggle || !overlay || !tabs || !state.token) open = false;
+    if (!adminMobile.matches) open = false;
+    if (adminSidebarOpen === open) return;
+
+    adminSidebarOpen = open;
+    if (open) adminPreviousFocus = document.activeElement;
+    document.body.classList.toggle("admin-sidebar-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+    overlay.hidden = !open;
+    tabs.removeAttribute("inert");
+    if (open) {
+      window.requestAnimationFrame(function () {
+        var close = byId("admin-nav-close");
+        if (close) close.focus({ preventScroll: true });
+      });
+    } else {
+      if (adminMobile.matches) tabs.setAttribute("inert", "");
+      if (adminPreviousFocus && typeof adminPreviousFocus.focus === "function") {
+        adminPreviousFocus.focus({ preventScroll: true });
+      }
+      adminPreviousFocus = null;
+    }
+  }
+
+  function closeAdminSidebar() {
+    setAdminSidebar(false);
+  }
+
+  function syncAdminSidebar() {
+    closeAdminSidebar();
+    var tabs = byId("admin-tabs");
+    if (!tabs) return;
+    if (adminMobile.matches && state.token) tabs.setAttribute("inert", "");
+    else tabs.removeAttribute("inert");
+  }
+
+  function initAdminSidebar() {
+    byId("admin-nav-toggle").addEventListener("click", function () {
+      setAdminSidebar(!adminSidebarOpen);
+    });
+    byId("admin-nav-close").addEventListener("click", closeAdminSidebar);
+    byId("admin-nav-overlay").addEventListener("click", closeAdminSidebar);
+    document.addEventListener("keydown", function (event) {
+      if (!adminSidebarOpen) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeAdminSidebar();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      var tabs = byId("admin-tabs");
+      var focusable = Array.from(tabs.querySelectorAll("button:not([disabled]), [href]"));
+      if (!focusable.length) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+    if (typeof adminMobile.addEventListener === "function") {
+      adminMobile.addEventListener("change", syncAdminSidebar);
+    } else {
+      adminMobile.addListener(syncAdminSidebar);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && state.token) loadAll({ background: true });
+    });
+    window.addEventListener("online", function () {
+      if (state.token) loadAll({ background: true });
+    });
+    syncAdminSidebar();
   }
 
   function emptyState(message) {
@@ -1307,6 +1515,10 @@
 
   byId("login-form").addEventListener("submit", doLogin);
   byId("logout-btn").addEventListener("click", logout);
+  byId("admin-refresh-btn").addEventListener("click", function () {
+    loadAll({ manual: true });
+  });
+  initAdminSidebar();
 
   if (state.token) {
     showPanel();

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/admin.css?v=7">
+  <link rel="stylesheet" href="/assets/css/admin.css?v=9">
   <script>
     (function () {
       window.__rizzMotionStarted = false;
@@ -40,8 +40,12 @@
       </a>
       <div class="admin-header-actions">
         <span class="admin-status" id="admin-status">Belum masuk</span>
-        <a class="btn btn-ghost btn-small" href="/">Site</a>
+        <a class="btn btn-ghost btn-small admin-site-link" href="/">Site</a>
+        <button class="admin-nav-toggle" id="admin-nav-toggle" type="button" aria-label="Buka navigasi admin" aria-controls="admin-tabs" aria-expanded="false" hidden>
+          <span></span><span></span><span></span>
+        </button>
       </div>
+      <button class="admin-nav-overlay" id="admin-nav-overlay" type="button" aria-label="Tutup navigasi admin" tabindex="-1" hidden></button>
     </div>
   </header>
 
@@ -85,11 +89,17 @@
         </div>
         <div class="admin-toolbar-actions">
           <span class="pill" id="session-state">Terhubung</span>
+          <button class="btn btn-ghost btn-small" id="admin-refresh-btn" type="button">Refresh</button>
           <button class="btn btn-ghost btn-small" id="logout-btn" type="button">Logout</button>
         </div>
       </div>
 
-      <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal></div>
+      <div class="admin-tabs" id="admin-tabs" role="tablist" aria-label="Pengelolaan admin" data-reveal>
+        <div class="admin-sidebar-head">
+          <span class="mono-label">Pengelolaan</span>
+          <button class="admin-sidebar-close" id="admin-nav-close" type="button" aria-label="Tutup navigasi admin">×</button>
+        </div>
+      </div>
       <div id="admin-panels"></div>
     </section>
   </main>
@@ -97,6 +107,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/assets/js/motion.js?v=10"></script>
-  <script src="/assets/js/admin.js?v=3"></script>
+  <script src="/assets/js/admin.js?v=5"></script>
 </body>
 </html>

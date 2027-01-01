@@ -65,7 +65,8 @@
   };
 
   var DATA_CACHE_KEY = "rizz_cell_site_cache_v2";
-  var DATA_CACHE_TTL = 10 * 60 * 1000;
+  var DATA_CACHE_TTL = 5 * 60 * 1000;
+  var DATA_REFRESH_INTERVAL = DATA_CACHE_TTL;
 
   var APP = {
     page: PAGE,
@@ -1082,7 +1083,10 @@
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, 20000);
 
-    return fetch(url + "?action=site", {
+    var separator = url.indexOf("?") === -1 ? "?" : "&";
+    var requestUrl = url + separator + "action=site&_=" + Date.now();
+
+    return fetch(requestUrl, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -1149,6 +1153,23 @@
   }
 
   function applySiteData_(data) {
+    var contactForm = byId("contact-form");
+    var contactState = null;
+    if (contactForm) {
+      contactState = {
+        values: Object.fromEntries(new FormData(contactForm).entries()),
+        status: byId("contact-status") ? byId("contact-status").textContent : "",
+        statusClass: byId("contact-status") ? byId("contact-status").className : ""
+      };
+    }
+    var finderUsecase = byId("finder-usecase");
+    var finderBudget = byId("finder-budget");
+    var finderState = finderUsecase && finderBudget ? {
+      usecase: finderUsecase.value,
+      budget: finderBudget.value
+    } : null;
+    var previousFilter = APP.filter;
+
     APP.pages = asArray(data.halaman);
     APP.page = PAGE;
     APP.currentPage = findPage(APP.pages, PAGE);
@@ -1159,11 +1180,36 @@
     APP.categories = asArray(data.kategori);
     APP.faq = asArray(data.faq);
     APP.usecases = asArray(data.usecase);
-    APP.filter = "all";
+    APP.filter = previousFilter || "all";
 
     applySettings(APP.settings);
     applyPage(APP.currentPage, APP.settings, data);
     renderAll();
+
+    if (contactForm && contactState) {
+      Object.keys(contactState.values).forEach(function (name) {
+        var field = contactForm.elements.namedItem(name);
+        if (!field) return;
+        if (field.type === "checkbox") field.checked = contactState.values[name] === "on";
+        else field.value = contactState.values[name];
+      });
+      populateContactPackages(contactState.values.paket);
+      var status = byId("contact-status");
+      if (status) {
+        status.textContent = contactState.status;
+        status.className = contactState.statusClass;
+      }
+    }
+    if (finderState && byId("finder-usecase") && byId("finder-budget")) {
+      var usecaseSelect = byId("finder-usecase");
+      var budgetInput = byId("finder-budget");
+      if (Array.from(usecaseSelect.options).some(function (option) { return option.value === finderState.usecase; })) {
+        usecaseSelect.value = finderState.usecase;
+      }
+      budgetInput.value = finderState.budget;
+      usecaseSelect.dispatchEvent(new Event("change"));
+      budgetInput.dispatchEvent(new Event("input"));
+    }
   }
 
   function bindRefreshData_() {
@@ -1175,9 +1221,7 @@
     button.className = "btn btn-ghost btn-small footer-refresh";
     button.textContent = "Refresh data";
     button.addEventListener("click", function () {
-      try { window.localStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
-      try { window.sessionStorage.removeItem(DATA_CACHE_KEY); } catch (error) {}
-      location.reload();
+      window.dispatchEvent(new CustomEvent("rizz:refresh-site"));
     });
 
     footerBottom.appendChild(button);
@@ -1194,7 +1238,11 @@
     APP.filter = "all";
 
     var cached = readSiteCache(true);
-    var cacheApplied = false;
+    var hasData = false;
+    var refreshTimer = 0;
+    var refreshInFlight = false;
+    var refreshQueued = false;
+
     if (cached) {
       try {
         applySiteData_(cached.data);
@@ -1202,37 +1250,66 @@
         clearGate();
         document.documentElement.setAttribute("data-ready", "true");
         window.__rizzSiteReady = true;
-        cacheApplied = true;
+        hasData = true;
         if (Date.now() - Number(cached.savedAt) > DATA_CACHE_TTL) {
-          showDataNotice_("Memuat info terbaru. Harga dan ketersediaan yang tampil sementara berasal dari data tersimpan.");
+          showDataNotice_("Menyambungkan ke data terbaru…");
         }
       } catch (error) {
         cached = null;
       }
     }
 
-    fetchSite()
-      .then(function (data) {
+    function refreshSite() {
+      if (refreshInFlight) {
+        refreshQueued = true;
+        return Promise.resolve();
+      }
+      refreshInFlight = true;
+      refreshQueued = false;
+      window.clearTimeout(refreshTimer);
+
+      return fetchSite().then(function (data) {
         if (!isValidSiteData_(data)) throw new Error("Data situs tidak lengkap.");
         writeSiteCache(data);
         applySiteData_(data);
         bindRefreshData_();
         clearDataNotice_();
-
+        hasData = true;
         clearGate();
+        document.documentElement.removeAttribute("data-error");
         document.documentElement.setAttribute("data-ready", "true");
         window.__rizzSiteReady = true;
-      })
-      .catch(function (error) {
-        if (cacheApplied) {
-          var savedAt = cached && new Date(Number(cached.savedAt));
-          var timestamp = savedAt && !isNaN(savedAt.getTime()) ? savedAt.toLocaleString("id-ID") : "waktu tidak diketahui";
-          showDataNotice_("Tidak bisa memperbarui data. Harga dan ketersediaan terakhir tersimpan " + timestamp + "; konfirmasi ulang sebelum memesan.");
-          console.warn("[FADIRA HOST] Data cache dipakai; refresh gagal:", error);
+      }).catch(function (error) {
+        if (hasData) {
+          showDataNotice_("Koneksi terputus. Data terakhir tetap ditampilkan; mencoba lagi otomatis.");
+          console.warn("[FADIRA HOST] Refresh gagal; data terakhir dipertahankan:", error);
         } else {
           showGateError(error);
         }
+      }).finally(function () {
+        refreshInFlight = false;
+        scheduleRefresh();
+        if (refreshQueued) refreshSite();
       });
+    }
+
+    function scheduleRefresh() {
+      window.clearTimeout(refreshTimer);
+      if (document.hidden) return;
+      refreshTimer = window.setTimeout(refreshSite, DATA_REFRESH_INTERVAL);
+    }
+
+    window.addEventListener("rizz:refresh-site", refreshSite);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshSite();
+    });
+    window.addEventListener("online", refreshSite);
+    window.addEventListener("pageshow", function (event) {
+      if (event.persisted) refreshSite();
+    });
+
+    bindRefreshData_();
+    refreshSite();
   }
 
   function showDataNotice_(message) {
@@ -1252,7 +1329,9 @@
       retry.type = "button";
       retry.className = "btn btn-ghost btn-small";
       retry.textContent = "Coba lagi";
-      retry.addEventListener("click", function () { location.reload(); });
+      retry.addEventListener("click", function () {
+        window.dispatchEvent(new CustomEvent("rizz:refresh-site"));
+      });
       notice.appendChild(retry);
       main.insertBefore(notice, main.firstChild);
     }
@@ -1279,82 +1358,83 @@
     console.warn("[FADIRA HOST] Gagal memuat data:", error);
   }
 
-  function initNavScrollMemory() {
-    var NAV_SCROLL_KEY = "rizz_cell_nav_scroll_v1";
+  function initMobileSidebar() {
     var nav = document.querySelector(".site-nav");
-    if (!nav) return;
+    var toggle = document.querySelector("[data-nav-toggle]");
+    var overlay = document.querySelector("[data-nav-overlay]");
+    if (!nav || !toggle || !overlay) return;
 
-    var scrollFrame = 0;
-    var navigationPending = false;
+    var media = window.matchMedia("(max-width: 900px)");
+    var closeButton = nav.querySelector("[data-nav-close]");
+    var previousFocus = null;
+    var open = false;
 
-    function maxScroll() {
-      return Math.max(0, nav.scrollWidth - nav.clientWidth);
-    }
-
-    function isScrollable() {
-      return nav.scrollWidth > nav.clientWidth + 1;
-    }
-
-    function saveNavScroll() {
-      if (navigationPending || !isScrollable()) return;
-      var max = maxScroll();
-      var ratio = max > 0 ? nav.scrollLeft / max : 0;
-      try {
-        window.sessionStorage.setItem(NAV_SCROLL_KEY, JSON.stringify({ ratio: ratio }));
-      } catch (error) {
+    function setOpen(next) {
+      if (!media.matches) next = false;
+      if (open === next) return;
+      open = next;
+      if (open) previousFocus = document.activeElement;
+      document.body.classList.toggle("nav-sidebar-open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      overlay.hidden = !open;
+      nav.removeAttribute("inert");
+      if (open) {
+        window.requestAnimationFrame(function () {
+          if (closeButton) closeButton.focus({ preventScroll: true });
+        });
+      } else {
+        if (media.matches) nav.setAttribute("inert", "");
+        if (previousFocus && typeof previousFocus.focus === "function") {
+          previousFocus.focus({ preventScroll: true });
+        }
+        previousFocus = null;
       }
     }
 
-    function restoreNavScroll() {
-      if (!isScrollable()) return;
-      var saved = null;
-      try {
-        saved = JSON.parse(window.sessionStorage.getItem(NAV_SCROLL_KEY) || "null");
-      } catch (error) {
+    toggle.addEventListener("click", function () { setOpen(!open); });
+    overlay.addEventListener("click", function () { setOpen(false); });
+    if (closeButton) closeButton.addEventListener("click", function () { setOpen(false); });
+    nav.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () { setOpen(false); });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (!open) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
         return;
       }
-      var ratio = saved && Number(saved.ratio);
-      if (!Number.isFinite(ratio)) return;
-      ratio = Math.min(1, Math.max(0, ratio));
-      nav.scrollLeft = Math.round(ratio * maxScroll());
-    }
-
-    nav.addEventListener("scroll", function () {
-      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-      scrollFrame = window.requestAnimationFrame(function () {
-        scrollFrame = 0;
-        saveNavScroll();
-      });
-    }, { passive: true });
-
-    nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function (event) {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
-            event.ctrlKey || event.shiftKey || event.altKey) {
-          return;
-        }
-        saveNavScroll();
-        navigationPending = true;
-      });
+      if (event.key !== "Tab") return;
+      var focusable = Array.from(nav.querySelectorAll("a[href], button:not([disabled])"));
+      if (!focusable.length) return;
+      var first = focusable[0];
+      var last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     });
 
-    window.addEventListener("pagehide", saveNavScroll);
-    window.addEventListener("pageshow", function () {
-      navigationPending = false;
-      restoreNavScroll();
-      window.requestAnimationFrame(restoreNavScroll);
-    });
-    window.addEventListener("resize", restoreNavScroll);
-
-    restoreNavScroll();
-    window.requestAnimationFrame(restoreNavScroll);
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(restoreNavScroll);
+    function syncViewport() {
+      setOpen(false);
+      if (media.matches) nav.setAttribute("inert", "");
+      else nav.removeAttribute("inert");
     }
+
+    if (typeof media.addEventListener === "function") {
+      media.addEventListener("change", syncViewport);
+    } else {
+      media.addListener(syncViewport);
+    }
+    syncViewport();
   }
 
   window.__rizzApp = APP;
-  initNavScrollMemory();
+  initMobileSidebar();
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

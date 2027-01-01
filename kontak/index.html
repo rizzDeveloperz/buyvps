@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/styles.css?v=21">
+  <link rel="stylesheet" href="/assets/css/styles.css?v=23">
 
   <script>
     (function () {
@@ -90,17 +90,28 @@
 <span data-site-name>FADIRA HOST</span>
         <span class="brand-sub">VPS · Montréal</span>
       </a>
-      <nav class="nav site-nav" aria-label="Navigasi utama">
-        <a href="/" data-nav="home">Beranda</a>
-        <a href="/paket" data-nav="paket">Paket</a>
-        <a href="/datacenter" data-nav="datacenter">Datacenter</a>
-        <a href="/tentang" data-nav="tentang">Tentang</a>
-        <a href="/faq" data-nav="faq">FAQ</a>
-        <a href="/kontak" data-nav="kontak">Kontak</a>
+      <nav class="nav site-nav" id="site-navigation" aria-label="Navigasi utama">
+        <div class="nav-sidebar-head">
+          <span class="mono-label">Navigasi</span>
+          <button class="nav-sidebar-close" type="button" data-nav-close aria-label="Tutup navigasi">×</button>
+        </div>
+        <div class="nav-sidebar-links">
+          <a href="/" data-nav="home"><span>01</span>Beranda</a>
+          <a href="/paket" data-nav="paket"><span>02</span>Paket</a>
+          <a href="/datacenter" data-nav="datacenter"><span>03</span>Datacenter</a>
+          <a href="/tentang" data-nav="tentang"><span>04</span>Tentang</a>
+          <a href="/faq" data-nav="faq"><span>05</span>FAQ</a>
+          <a href="/kontak" data-nav="kontak"><span>06</span>Kontak</a>
+        </div>
+        <p class="nav-sidebar-foot">VPS Montréal · Support 24/7</p>
       </nav>
       <div class="header-actions">
-        <a class="btn btn-primary btn-small" data-telegram href="https://t.me/seiiz_1">Konsultasi</a>
+        <a class="btn btn-primary btn-small header-consult" data-telegram href="https://t.me/seiiz_1">Konsultasi</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-label="Buka navigasi" aria-controls="site-navigation" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
       </div>
+      <button class="nav-overlay" type="button" data-nav-overlay aria-label="Tutup navigasi" tabindex="-1" hidden></button>
     </div>
   </header>
 
@@ -212,7 +223,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/assets/js/motion.js?v=10"></script>
-  <script src="/assets/js/site.js?v=12"></script>
+  <script src="/assets/js/site.js?v=14"></script>
   <script src="/assets/js/ui.js?v=8"></script>
 </body>
 </html>
